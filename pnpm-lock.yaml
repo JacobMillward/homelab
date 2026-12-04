@@ -12,8 +12,8 @@ importers:
   .:
     devDependencies:
       jsonata:
-        specifier: 2.2.2
-        version: 2.2.2
+        specifier: 2.3.0
+        version: 2.3.0
 
   lib:
     dependencies:
@@ -760,8 +760,8 @@ packages:
     resolution: {integrity: sha512-B7qPcEVE3NVkmSJbaYxvv4cHkVW7DQsZz13pUMrfS8z8Q/BuShN+gcTXrUlPiGqM2/t/EEaI030bpxMqY8gMlw==}
     engines: {node: '>= 10.16.0'}
 
-  jsonata@2.2.2:
-    resolution: {integrity: sha512-XDFH2PuaAXv0AXJEWwElXbqADmKFGKMLMkFb+qOz0EhjQW2EIJ6pgtordLU+4u3IVERyBfqy6bi6kZKEncvRqA==}
+  jsonata@2.3.0:
+    resolution: {integrity: sha512-M2oCpvM32+f70iXmunUmrkASEfSuLkcr/CIZ2VTUOw4+ONSD7Pm9ecw8rocRlX2f/ev/sGgPLjInCZFop7Lhng==}
     engines: {node: '>= 8'}
 
   jsonpath-plus@10.4.0:
@@ -1656,7 +1656,7 @@ snapshots:
 
   jsep@1.4.0: {}
 
-  jsonata@2.2.2: {}
+  jsonata@2.3.0: {}
 
   jsonpath-plus@10.4.0:
     dependencies:
