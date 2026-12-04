@@ -74,18 +74,30 @@ The VPS holds a Hetzner Primary IP, which survives server replacement, so a
 rebuild keeps the same address. The tunnel pod bakes the VPS IP and public key
 into its config at deploy time, so when either one changes:
 
-If the WireGuard keys or the pre-shared key were regenerated, first copy the new
-values from the VPS stack outputs into the `VPS Secrets` item.
+1. **If the WireGuard keys or the pre-shared key were regenerated, copy the new
+   values into 1Password.** They go in the `VPS Secrets` item, as `Home Wg
+   Private Key` and `Home Wg Preshared Key`. For the pre-shared key:
+   ```
+   op item edit "VPS Secrets" --vault <homelab vault> \
+     "Home Wg Preshared Key[password]=$(just pulumi vps stack output wgPresharedKey --show-secrets)" >/dev/null
+   ```
+   Then sync the cluster secret instead of waiting up to an hour:
+   ```
+   kubectl -n netbird annotate externalsecret vps-secrets force-sync="$(date +%s)" --overwrite
+   ```
 
-1. **Sync the new values into cluster config:**
+2. **Sync the new values into cluster config:**
    ```
    just up platform
    ```
 
-2. **Restart the tunnel and routing pods:**
+3. **Restart the tunnel and routing pods:**
    ```
    just --justfile runbook.justfile netbird-bounce-vps
    ```
+
+While the tunnel is down, `git.millward-yuan.net` is unreachable, so run these
+from the LAN.
 
 `netbird-server` does not need restarting. Its PVC data lives in the cluster,
 and its config reaches the VPS by domain name.
