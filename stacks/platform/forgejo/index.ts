@@ -1,11 +1,13 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
+import * as tls from "@pulumi/tls";
 import { dockerImage, RegistryTarget, serviceNameAnnotation } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { OidcClientSpec } from "../authelia";
 import { CrowdsecPluginSpec, ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
 import { buildForgejoConfig } from "./config";
+import { SSH_HOST_KEY_DIR, SSH_HOST_KEY_FILE } from "./ssh-settings";
 import {
   PROXY_CONFIG_DIR,
   SPOA_CONFIG_PATH,
@@ -133,6 +135,16 @@ export class Forgejo extends pulumi.ComponentResource {
       childOpts,
     );
 
+    const sshHostKey = new tls.PrivateKey("forgejo-ssh-host-key", { algorithm: "ED25519" }, childOpts);
+    const sshHostKeySecret = new k8s.core.v1.Secret(
+      "forgejo-ssh-host-key",
+      {
+        metadata: { namespace: this.namespace.metadata.name },
+        stringData: { [SSH_HOST_KEY_FILE]: sshHostKey.privateKeyOpenssh },
+      },
+      childOpts,
+    );
+
     const sshProxyConfig = new k8s.core.v1.ConfigMap(
       "forgejo-ssh-proxy-config",
       {
@@ -209,7 +221,11 @@ export class Forgejo extends pulumi.ComponentResource {
                     requests: { cpu: "100m", memory: "384Mi" },
                     limits: { memory: "1Gi" },
                   },
-                  volumeMounts: [dataVolumeMount, { name: "tmp", mountPath: "/tmp" }],
+                  volumeMounts: [
+                    dataVolumeMount,
+                    { name: "tmp", mountPath: "/tmp" },
+                    { name: "ssh-host-key", mountPath: SSH_HOST_KEY_DIR, readOnly: true },
+                  ],
                   readinessProbe: {
                     httpGet: { path: "/api/healthz", port: "http" },
                     initialDelaySeconds: 15,
@@ -250,6 +266,7 @@ export class Forgejo extends pulumi.ComponentResource {
                 configVolume(configSecret.metadata.name),
                 { name: "data", persistentVolumeClaim: { claimName: dataPvc.metadata.name } },
                 { name: "tmp", emptyDir: {} },
+                { name: "ssh-host-key", secret: { secretName: sshHostKeySecret.metadata.name, defaultMode: 0o440 } },
                 { name: "ssh-proxy-config", configMap: { name: sshProxyConfig.metadata.name } },
                 { name: "spoa-bouncer-config", secret: { secretName: spoaBouncerConfig.metadata.name } },
               ],
