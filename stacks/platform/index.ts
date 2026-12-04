@@ -51,15 +51,16 @@ const vpsConfig = {
   stunAddress: requireVpsOutput(vps, "stunAddress"),
 };
 
+const certManager = new CertManager(ctx, { cloudflareDnsEditApiToken });
 const eso = new ExternalSecrets(ctx, {
   onePasswordConnectCredentials: config.requireSecret("onePasswordConnectCredentials"),
   onePasswordConnectToken: config.requireSecret("onePasswordConnectToken"),
   homelabVaultId: config.require("homelabVaultId"),
+  certManagerRelease: certManager.release,
 });
 
 const longhorn = new Longhorn(ctx);
 new MetalLB(ctx);
-new CertManager(ctx, { cloudflareDnsEditApiToken });
 const crowdsec = new CrowdSec(ctx, { storageClassName: longhorn.storageClassName });
 const traefik = new Traefik(ctx, {
   crowdsecBouncerApiKey: crowdsec.bouncerApiKey,

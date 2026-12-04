@@ -10,6 +10,8 @@ export interface CertManagerArgs {
 }
 
 export class CertManager extends pulumi.ComponentResource {
+  readonly release: k8s.helm.v3.Release;
+
   constructor(ctx: PlatformCtx, args: CertManagerArgs) {
     super("platform:CertManager", "cert-manager", {}, {
       providers: { kubernetes: ctx.k8sProvider },
@@ -47,6 +49,8 @@ export class CertManager extends pulumi.ComponentResource {
       },
       { parent: this },
     );
+
+    this.release = release;
 
     const cfSecret = new k8s.core.v1.Secret(
       "cloudflare-api-token",
