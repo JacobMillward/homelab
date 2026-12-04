@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { CrowdsecPluginSpec, PublicDnsSpec, createPublicDnsRecord } from "./traefik";
 import { buildNtfyServerConfig } from "./ntfy-config";
@@ -164,6 +164,17 @@ export class Ntfy extends pulumi.ComponentResource {
     );
 
     new k8s.apiextensions.CustomResource(
+      "ntfy-tls-compat",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "TLSOption",
+        metadata: { name: COMPAT_TLS_OPTION, namespace: ns },
+        spec: COMPAT_TLS_SPEC,
+      },
+      childOpts,
+    );
+
+    new k8s.apiextensions.CustomResource(
       "ntfy-route",
       {
         apiVersion: "traefik.io/v1alpha1",
@@ -179,7 +190,7 @@ export class Ntfy extends pulumi.ComponentResource {
               middlewares: [{ name: "crowdsec-bouncer" }],
             },
           ],
-          tls: {},
+          tls: { options: { name: COMPAT_TLS_OPTION } },
         },
       },
       { ...childOpts, dependsOn: [crowdsecMiddleware] },

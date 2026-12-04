@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP } from "homelab-lib";
+import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -186,7 +186,7 @@ export class Traefik extends pulumi.ComponentResource {
         apiVersion: "traefik.io/v1alpha1",
         kind: "TLSOption",
         metadata: { name: "default", namespace: ns.metadata.name },
-        spec: { minVersion: "VersionTLS13" },
+        spec: HYBRID_TLS_SPEC,
       },
       {
         parent: this,

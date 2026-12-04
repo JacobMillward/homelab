@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import { SSH_LISTEN_PORT } from "./ssh-proxy";
-import { buildSshKeySizeSection, SSH_HOST_KEY_PATH } from "./ssh-settings";
+import { buildSshKeySizeSection, SSH_HOST_KEY_PATH, SSH_KEY_EXCHANGES } from "./ssh-settings";
 
 export interface ForgejoConfigArgs {
   domain: string;
@@ -34,6 +34,7 @@ SSH_LISTEN_HOST = 127.0.0.1
 SSH_LISTEN_PORT = ${SSH_LISTEN_PORT}
 SSH_SERVER_USE_PROXY_PROTOCOL = true
 SSH_SERVER_HOST_KEYS = ${SSH_HOST_KEY_PATH}
+SSH_SERVER_KEY_EXCHANGES = ${SSH_KEY_EXCHANGES}
 
 ${buildSshKeySizeSection()}
 [database]

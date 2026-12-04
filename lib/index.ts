@@ -13,3 +13,4 @@ export { imageTag } from "./image-tag";
 export { serviceNameAnnotation } from "./service-name";
 export { selfBuiltImage } from "./self-built-image";
 export type { RegistryTarget, SelfBuiltImageArgs } from "./self-built-image";
+export { HYBRID_TLS_SPEC, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "./tls-policy";
