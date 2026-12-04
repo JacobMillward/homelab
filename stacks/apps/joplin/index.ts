@@ -155,6 +155,7 @@ export class Joplin extends pulumi.ComponentResource {
       serviceName: svc.metadata.name,
       servicePort: 22300,
       parent: this,
+      androidCompat: true,
     });
   }
 }

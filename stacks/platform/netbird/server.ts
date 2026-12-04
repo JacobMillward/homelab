@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -344,6 +344,17 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
+    new k8s.apiextensions.CustomResource(
+      "netbird-tls-compat",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "TLSOption",
+        metadata: { name: COMPAT_TLS_OPTION, namespace: this.namespace.metadata.name },
+        spec: COMPAT_TLS_SPEC,
+      },
+      { parent: this },
+    );
+
     // TLS certificate via cert-manager
     new k8s.apiextensions.CustomResource(
       "netbird-cert",
@@ -418,7 +429,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
               ],
             },
           ],
-          tls: { secretName: "netbird-tls" },
+          tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
       { parent: this },
@@ -455,7 +466,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
               services: [{ name: serverSvc.metadata.name, port: 80 }],
             },
           ],
-          tls: { secretName: "netbird-tls" },
+          tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
       { parent: this },

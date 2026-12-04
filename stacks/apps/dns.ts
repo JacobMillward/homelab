@@ -2,6 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
 import * as netbird from "@pulumi/netbird";
+import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
 
 interface ForwardAuthSpec {
   address: string;
@@ -86,8 +87,22 @@ export class DnsRegistrar {
       serviceName: pulumi.Input<string>;
       servicePort: number;
       parent: pulumi.Resource;
+      androidCompat?: boolean;
     },
   ) {
+    if (opts.androidCompat) {
+      new k8s.apiextensions.CustomResource(
+        `${name}-tls-compat`,
+        {
+          apiVersion: "traefik.io/v1alpha1",
+          kind: "TLSOption",
+          metadata: { name: COMPAT_TLS_OPTION, namespace: opts.namespace },
+          spec: COMPAT_TLS_SPEC,
+        },
+        { parent: opts.parent },
+      );
+    }
+
     const autheliaMiddleware = new k8s.apiextensions.CustomResource(
       `${name}-authelia-middleware`,
       {
@@ -115,7 +130,7 @@ export class DnsRegistrar {
               middlewares: [{ name: "authelia" }],
             },
           ],
-          tls: {},
+          tls: opts.androidCompat ? { options: { name: COMPAT_TLS_OPTION } } : {},
         },
       },
       { parent: opts.parent, dependsOn: [autheliaMiddleware] },
@@ -144,6 +159,7 @@ export class DnsRegistrar {
       serviceName: pulumi.Input<string>;
       servicePort: number;
       parent: pulumi.Resource;
+      androidCompat?: boolean;
     },
   ) {
     this.createIngressRoute(name, opts);
