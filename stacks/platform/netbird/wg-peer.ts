@@ -4,6 +4,7 @@ import * as k8s from "@pulumi/kubernetes";
 import { HOME_TUNNEL_ADDRESS, VPS_TUNNEL_IP, dockerImage } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { buildForwardRules } from "./forward-rules";
+import { buildHomeWgConfig, WG_PRIVATE_KEY_PLACEHOLDER, WG_PSK_PLACEHOLDER } from "./wg-config";
 
 export interface VpsTunnelArgs {
   namespace: k8s.core.v1.Namespace;
@@ -30,33 +31,24 @@ export class VpsTunnel extends pulumi.ComponentResource {
     const otlp = pulumi.output(otlpGatewayHost).apply((gateway) =>
       buildForwardRules([{ port: 4318, dest: `$(getent hosts ${gateway} | awk '{print $1; exit}')` }]),
     );
-    // Rules only run at tunnel start, so a rule change has to roll the pod.
-    const rulesHash = pulumi
-      .all([core, otlp])
-      .apply(([c, o]) => crypto.createHash("sha256").update(c.up + o.up).digest("hex"));
-
-    const privateKeyPlaceholder = "__HOME_WG_PRIVATE_KEY__";
+    const wgConfig = pulumi.all([core, otlp, vpsWgPublicKey, vpsIp]).apply(([c, o, vpsPublicKey, ip]) =>
+      buildHomeWgConfig({
+        address: HOME_TUNNEL_ADDRESS,
+        vpsPublicKey,
+        vpsIp: ip,
+        vpsTunnelIp: VPS_TUNNEL_IP,
+        postUp: [`sysctl -w net.ipv4.ip_forward=1; ${c.up}`, `${o.up} || true`],
+        postDown: [c.down, `${o.down} || true`],
+      }),
+    );
+    // The config is only read at tunnel start, so a change has to roll the pod.
+    const configHash = wgConfig.apply((c) => crypto.createHash("sha256").update(c).digest("hex"));
 
     const wgConfigTemplate = new k8s.core.v1.ConfigMap(
       "wg-home-config-template",
       {
         metadata: { name: "wg-home-config-template", namespace: namespace.metadata.name },
-        data: {
-          "wg0.conf": pulumi.interpolate`[Interface]
-Address = ${HOME_TUNNEL_ADDRESS}
-PrivateKey = ${privateKeyPlaceholder}
-PostUp = sysctl -w net.ipv4.ip_forward=1; ${core.up}
-PostUp = ${otlp.up} || true
-PostDown = ${core.down}
-PostDown = ${otlp.down} || true
-
-[Peer]
-PublicKey = ${vpsWgPublicKey}
-Endpoint = ${vpsIp}:51820
-AllowedIPs = ${VPS_TUNNEL_IP}/32
-PersistentKeepalive = 25
-`,
-        },
+        data: { "wg0.conf": wgConfig },
       },
       { parent: this },
     );
@@ -72,7 +64,7 @@ PersistentKeepalive = 25
           progressDeadlineSeconds: 120,
           selector: { matchLabels: { app: "wg-home-peer" } },
           template: {
-            metadata: { labels: { app: "wg-home-peer" }, annotations: { "homelab.internal/wg-rules-hash": rulesHash } },
+            metadata: { labels: { app: "wg-home-peer" }, annotations: { "homelab.internal/wg-config-hash": configHash } },
             spec: {
               containers: [
                 {
@@ -82,7 +74,10 @@ PersistentKeepalive = 25
                     "sh",
                     "-c",
                     "apk add --no-cache wireguard-tools iproute2 iptables && " +
-                      `sed "s|${privateKeyPlaceholder}|$(cat /secrets/home-wg-private-key)|" /etc/wireguard-template/wg0.conf > /etc/wireguard/wg0.conf && ` +
+                      "test -s /secrets/home-wg-private-key && test -s /secrets/home-wg-preshared-key && " +
+                      `sed -e "s|${WG_PRIVATE_KEY_PLACEHOLDER}|$(cat /secrets/home-wg-private-key)|" ` +
+                      `-e "s|${WG_PSK_PLACEHOLDER}|$(cat /secrets/home-wg-preshared-key)|" ` +
+                      "/etc/wireguard-template/wg0.conf > /etc/wireguard/wg0.conf && " +
                       "chmod 0600 /etc/wireguard/wg0.conf && " +
                       "wg-quick up wg0 && " +
                       "trap 'wg-quick down wg0; exit 0' TERM INT && " +

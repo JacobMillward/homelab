@@ -52,8 +52,9 @@ Traefik's static LoadBalancer IP, so in-cluster OIDC calls do not leave the LAN.
 
 ### Secrets
 
-The relay auth secret and the home WireGuard private key originate in the VPS
-stack and are read back through an `ExternalSecret` (1Password via ESO) as
+The relay auth secret, the home WireGuard private key and the tunnel's
+pre-shared key originate in the VPS stack, are copied into the `VPS Secrets`
+item in 1Password by hand, and are read back through an `ExternalSecret` (1Password via ESO) as
 `vps-secrets`. Both the server and the tunnel pod mount that secret and render
 their config at start-up with `sed`, which keeps the values out of ConfigMaps
 and out of the rendered manifests.
@@ -72,6 +73,9 @@ and out of the rendered manifests.
 The VPS holds a Hetzner Primary IP, which survives server replacement, so a
 rebuild keeps the same address. The tunnel pod bakes the VPS IP and public key
 into its config at deploy time, so when either one changes:
+
+If the WireGuard keys or the pre-shared key were regenerated, first copy the new
+values from the VPS stack outputs into the `VPS Secrets` item.
 
 1. **Sync the new values into cluster config:**
    ```
