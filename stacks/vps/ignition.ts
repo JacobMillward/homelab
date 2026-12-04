@@ -9,6 +9,7 @@ export const HAPROXY_METRICS_BIND = "127.0.0.1:8404";
 export interface IgnitionArgs {
   vpsPrivateKey: pulumi.Output<string>;
   homePubKey: pulumi.Output<string>;
+  wgPresharedKey: pulumi.Output<string>;
   relayAuthSecret: pulumi.Output<string>;
   domain: string;
   relayPort: number;
@@ -28,6 +29,7 @@ export function buildIgnitionConfig(args: IgnitionArgs): pulumi.Output<string> {
   const {
     vpsPrivateKey,
     homePubKey,
+    wgPresharedKey,
     relayAuthSecret,
     domain,
     relayPort,
@@ -36,8 +38,8 @@ export function buildIgnitionConfig(args: IgnitionArgs): pulumi.Output<string> {
   } = args;
 
   return pulumi
-    .all([vpsPrivateKey, homePubKey, relayAuthSecret, cloudflareApiToken, otlpApiKey])
-    .apply(([vpsPriv, homePub, relayAuth, cfToken, otlpKey]) =>
+    .all([vpsPrivateKey, homePubKey, wgPresharedKey, relayAuthSecret, cloudflareApiToken, otlpApiKey])
+    .apply(([vpsPriv, homePub, psk, relayAuth, cfToken, otlpKey]) =>
       JSON.stringify({
         ignition: { version: "3.4.0" },
         storage: {
@@ -61,6 +63,7 @@ PrivateKey = ${vpsPriv}
 
 [Peer]
 PublicKey = ${homePub}
+PresharedKey = ${psk}
 AllowedIPs = ${HOME_TUNNEL_IP}/32
 `),
               },

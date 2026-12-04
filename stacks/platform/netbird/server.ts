@@ -61,6 +61,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
             data: [
               { secretKey: "relay-auth-secret", remoteRef: { key: "VPS Secrets", property: "Relay Auth Secret" } },
               { secretKey: "home-wg-private-key", remoteRef: { key: "VPS Secrets", property: "Home Wg Private Key" } },
+              { secretKey: "home-wg-preshared-key", remoteRef: { key: "VPS Secrets", property: "Home Wg Preshared Key" } },
             ],
           },
         },

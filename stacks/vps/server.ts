@@ -19,6 +19,7 @@ export class VpsServer extends pulumi.ComponentResource {
   readonly vpsWgPublicKey: pulumi.Output<string>;
   readonly homeWgPrivateKey: pulumi.Output<string>;
   readonly homeWgPublicKey: pulumi.Output<string>;
+  readonly wgPresharedKey: pulumi.Output<string>;
   readonly relayAuthSecret: pulumi.Output<string>;
   readonly relayAddress: pulumi.Output<string>;
   readonly stunAddress: pulumi.Output<string>;
@@ -62,6 +63,15 @@ export class VpsServer extends pulumi.ComponentResource {
       },
     );
 
+    const presharedKey = new command.local.Command(
+      "wg-preshared-key",
+      { create: 'echo -n "$(wg genpsk)"', logging: "none" },
+      {
+        parent: this,
+        additionalSecretOutputs: ["stdout"],
+      },
+    );
+
     // ---------------------------------------------------------------------------
     // Ignition config (Flatcar first-boot provisioning)
     // ---------------------------------------------------------------------------
@@ -69,6 +79,7 @@ export class VpsServer extends pulumi.ComponentResource {
     const ignitionConfig = buildIgnitionConfig({
       vpsPrivateKey: vpsKeys.stdout.apply((s) => s.split("|")[0]),
       homePubKey: homeKeys.stdout.apply((s) => s.split("|")[1]),
+      wgPresharedKey: presharedKey.stdout,
       relayAuthSecret: relaySecret.result,
       domain: `netbird.${DOMAIN}`,
       relayPort,
@@ -225,6 +236,7 @@ export class VpsServer extends pulumi.ComponentResource {
     this.homeWgPublicKey = pulumi.unsecret(
       homeKeys.stdout.apply((s) => s.split("|")[1]),
     );
+    this.wgPresharedKey = pulumi.secret(presharedKey.stdout);
     this.relayAuthSecret = pulumi.secret(relaySecret.result);
     this.relayAddress = pulumi.interpolate`rels://netbird.${DOMAIN}:${relayPort}`;
     this.stunAddress = pulumi.interpolate`stun:netbird.${DOMAIN}:3478`;
