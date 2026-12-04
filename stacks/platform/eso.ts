@@ -2,6 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import { helmChart, dockerImage, serviceNameAnnotation } from "homelab-lib";
 import { PlatformCtx } from "./context";
+import { WEBHOOK_CA_DURATION_HOURS, WEBHOOK_LEAF_DURATION_HOURS } from "./eso-webhook-certs";
 
 const chart = helmChart("externalSecrets");
 
@@ -40,6 +41,8 @@ export class ExternalSecrets extends pulumi.ComponentResource {
       {
         isCA: true,
         commonName: "eso-webhook-ca",
+        // The 90 day default would expire under the one year webhook leaf.
+        duration: `${WEBHOOK_CA_DURATION_HOURS}h`,
         secretName: "eso-webhook-ca",
         privateKey: { algorithm: "ECDSA", size: 256 },
         issuerRef: { name: "eso-selfsigned", kind: "Issuer" },
@@ -63,6 +66,7 @@ export class ExternalSecrets extends pulumi.ComponentResource {
             certManager: {
               enabled: true,
               cert: {
+                duration: `${WEBHOOK_LEAF_DURATION_HOURS}h`,
                 issuerRef: { group: "cert-manager.io", kind: "Issuer", name: "eso-webhook-ca-issuer" },
                 privateKey: { algorithm: "ECDSA", size: 256, rotationPolicy: "Always" },
               },
