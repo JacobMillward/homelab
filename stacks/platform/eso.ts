@@ -9,6 +9,7 @@ export interface EsoArgs {
   onePasswordConnectCredentials: pulumi.Input<string>;
   onePasswordConnectToken: pulumi.Input<string>;
   homelabVaultId: string;
+  certManagerRelease: pulumi.Resource;
 }
 
 export class ExternalSecrets extends pulumi.ComponentResource {
@@ -26,6 +27,27 @@ export class ExternalSecrets extends pulumi.ComponentResource {
       { parent: this },
     );
 
+    const certResource = (name: string, kind: "Issuer" | "Certificate", spec: object, dependsOn: pulumi.Resource) =>
+      new k8s.apiextensions.CustomResource(
+        name,
+        { apiVersion: "cert-manager.io/v1", kind, metadata: { name, namespace: esoNs.metadata.name }, spec },
+        { parent: this, dependsOn: [dependsOn] },
+      );
+    const selfSigned = certResource("eso-selfsigned", "Issuer", { selfSigned: {} }, args.certManagerRelease);
+    const webhookCa = certResource(
+      "eso-webhook-ca",
+      "Certificate",
+      {
+        isCA: true,
+        commonName: "eso-webhook-ca",
+        secretName: "eso-webhook-ca",
+        privateKey: { algorithm: "ECDSA", size: 256 },
+        issuerRef: { name: "eso-selfsigned", kind: "Issuer" },
+      },
+      selfSigned,
+    );
+    const webhookIssuer = certResource("eso-webhook-ca-issuer", "Issuer", { ca: { secretName: "eso-webhook-ca" } }, webhookCa);
+
     const eso = new k8s.helm.v3.Release(
       "external-secrets",
       {
@@ -36,11 +58,20 @@ export class ExternalSecrets extends pulumi.ComponentResource {
         values: {
           installCRDs: true,
           podAnnotations: serviceNameAnnotation("external-secrets"),
-          webhook: { podAnnotations: serviceNameAnnotation("external-secrets") },
-          certController: { podAnnotations: serviceNameAnnotation("external-secrets") },
+          webhook: {
+            podAnnotations: serviceNameAnnotation("external-secrets"),
+            certManager: {
+              enabled: true,
+              cert: {
+                issuerRef: { group: "cert-manager.io", kind: "Issuer", name: "eso-webhook-ca-issuer" },
+                privateKey: { algorithm: "ECDSA", size: 256, rotationPolicy: "Always" },
+              },
+            },
+          },
+          certController: { create: false },
         },
       },
-      { parent: this },
+      { parent: this, dependsOn: [webhookIssuer] },
     );
 
     const connectNs = new k8s.core.v1.Namespace(
