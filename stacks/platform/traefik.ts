@@ -150,6 +150,7 @@ export class Traefik extends pulumi.ComponentResource {
         metadata: { name: "wildcard-tls", namespace: ns.metadata.name },
         spec: {
           secretName: "wildcard-tls",
+          privateKey: { algorithm: "ECDSA", size: 256, rotationPolicy: "Always" },
           issuerRef: { name: "letsencrypt-prod", kind: "ClusterIssuer" },
           // *.${domain} doesn't cover two-level names like
           // z2m.internal.${domain} or dashboard.internal.${domain} —

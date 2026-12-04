@@ -352,6 +352,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
         metadata: { name: "netbird-tls", namespace: this.namespace.metadata.name },
         spec: {
           secretName: "netbird-tls",
+          privateKey: { algorithm: "ECDSA", size: 256, rotationPolicy: "Always" },
           issuerRef: { name: "letsencrypt-prod", kind: "ClusterIssuer" },
           dnsNames: [domain],
         },
