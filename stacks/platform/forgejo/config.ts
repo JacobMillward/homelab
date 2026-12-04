@@ -1,5 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import { SSH_LISTEN_PORT } from "./ssh-proxy";
+import { buildSshKeySizeSection, SSH_HOST_KEY_PATH } from "./ssh-settings";
 
 export interface ForgejoConfigArgs {
   domain: string;
@@ -32,9 +33,9 @@ SSH_PORT = 22
 SSH_LISTEN_HOST = 127.0.0.1
 SSH_LISTEN_PORT = ${SSH_LISTEN_PORT}
 SSH_SERVER_USE_PROXY_PROTOCOL = true
-; Ed25519 and RSA 3072+ only.
-SSH_MINIMUM_KEY_SIZES = ed25519:256, rsa:3071, ecdsa:-1, dsa:-1
+SSH_SERVER_HOST_KEYS = ${SSH_HOST_KEY_PATH}
 
+${buildSshKeySizeSection()}
 [database]
 DB_TYPE = postgres
 HOST = ${dbHost}
