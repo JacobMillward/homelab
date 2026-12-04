@@ -180,6 +180,20 @@ export class Traefik extends pulumi.ComponentResource {
       },
     );
 
+    new k8s.apiextensions.CustomResource(
+      "default-tls-options",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "TLSOption",
+        metadata: { name: "default", namespace: ns.metadata.name },
+        spec: { minVersion: "VersionTLS13" },
+      },
+      {
+        parent: this,
+        dependsOn: [release],
+      },
+    );
+
     this.forwardAuthSpec = {
       address: "http://idp-authelia.authelia.svc.cluster.local/api/authz/forward-auth",
       trustForwardHeader: true,
