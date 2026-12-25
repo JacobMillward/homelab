@@ -14,7 +14,7 @@ interface NetbirdArgs {
   ctx: PlatformCtx;
   storageClassName: string;
   traefikIp: string;
-  traefikClusterIp: pulumi.Input<string>;
+  traefikPublicIp: pulumi.Input<string>;
   traefikInternalIp: pulumi.Input<string>;
   forgejoSshIp: pulumi.Input<string>;
   otlpGatewayHost: pulumi.Input<string>;
@@ -34,7 +34,7 @@ interface NetbirdArgs {
 // On a fresh deploy the server must be running before the NetBird
 // API provider can create setup keys and network routes.
 export function setupNetbird(args: NetbirdArgs) {
-  const { ctx, storageClassName, traefikIp, traefikClusterIp, traefikInternalIp, forwardAuthSpec, vps, netbirdOidcClientId, netbirdOidcClientSecret, secretStoreName } = args;
+  const { ctx, storageClassName, traefikIp, traefikPublicIp, traefikInternalIp, forwardAuthSpec, vps, netbirdOidcClientId, netbirdOidcClientSecret, secretStoreName } = args;
   const config = new pulumi.Config();
 
   const server = new NetbirdServer(ctx, {
@@ -66,6 +66,8 @@ export function setupNetbird(args: NetbirdArgs) {
     nbProvider,
     [server.serverDeployment, server.localApiRoute],
     { clientId: netbirdOidcClientId, clientSecret: netbirdOidcClientSecret },
+    traefikInternalIp,
+    "jacob-laptop",
   );
 
   // Dex reads Authelia's client_id/secret from its own sqlite store (set by
@@ -144,7 +146,7 @@ export function setupNetbird(args: NetbirdArgs) {
       namespace: server.namespace,
       vpsIp: vps.ip,
       vpsWgPublicKey: vps.wgPublicKey,
-      traefikIp: traefikClusterIp,
+      traefikIp: traefikPublicIp,
       forgejoSshIp: args.forgejoSshIp,
       otlpGatewayHost: args.otlpGatewayHost,
     });

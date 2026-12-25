@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC } from "homelab-lib";
+import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -60,8 +60,8 @@ export function createPublicDnsRecord(
 export class Traefik extends pulumi.ComponentResource {
   readonly publicDns!: PublicDnsSpec;
   readonly loadBalancerIp: string;
-  readonly clusterIp: pulumi.Output<string>;
   readonly internalIp: pulumi.Output<string>;
+  readonly publicIp: pulumi.Output<string>;
   readonly forwardAuthSpec: ForwardAuthSpec;
   readonly crowdsecPluginSpec: CrowdsecPluginSpec;
 
@@ -131,9 +131,16 @@ export class Traefik extends pulumi.ComponentResource {
           },
           ports: {
             websecure: {
-              proxyProtocol: {
-                trustedIPs: [POD_CIDR],
-              },
+              asDefault: true,
+            },
+            // Reached only through the VPS tunnel's ClusterIP Service; never on the LoadBalancer.
+            public: {
+              port: 8444,
+              expose: { default: false },
+              exposedPort: 443,
+              protocol: "TCP",
+              proxyProtocol: { trustedIPs: [POD_CIDR] },
+              http: { tls: { enabled: true } },
             },
           },
         },
@@ -229,7 +236,7 @@ export class Traefik extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "authelia", namespace: "authelia" },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("public"),
           routes: [
             {
               match: `Host(\`auth.${DOMAIN}\`)`,
@@ -268,7 +275,6 @@ export class Traefik extends pulumi.ComponentResource {
       pulumi.interpolate`${ns.metadata.name}/traefik`,
       { parent: this, dependsOn: [release] },
     );
-    this.clusterIp = helmSvc.spec.clusterIP;
 
     // ClusterIP service for internal apps (NetBird-only, not LAN-reachable)
     const internalSvc = new k8s.core.v1.Service(
@@ -291,6 +297,22 @@ export class Traefik extends pulumi.ComponentResource {
     );
 
     this.internalIp = internalSvc.spec.clusterIP;
+
+    // Target of the VPS tunnel: only routes that list the public entry point answer here.
+    const publicSvc = new k8s.core.v1.Service(
+      "traefik-public",
+      {
+        metadata: { name: "traefik-public", namespace: ns.metadata.name },
+        spec: {
+          type: "ClusterIP",
+          selector: helmSvc.spec.selector,
+          ports: [{ name: "public", port: 443, targetPort: 8444 }],
+        },
+      },
+      { parent: this, dependsOn: [release] },
+    );
+
+    this.publicIp = publicSvc.spec.clusterIP;
   }
 }
 

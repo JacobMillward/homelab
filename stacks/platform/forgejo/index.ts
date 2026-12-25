@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as tls from "@pulumi/tls";
-import { dockerImage, RegistryTarget, serviceNameAnnotation } from "homelab-lib";
+import { dockerImage, RegistryTarget, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { OidcClientSpec } from "../authelia";
 import { CrowdsecPluginSpec, ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
@@ -59,6 +59,7 @@ export class Forgejo extends pulumi.ComponentResource {
   readonly oidcClient: OidcClientSpec;
   readonly adminApiToken: pulumi.Output<string>;
   readonly endpoint: pulumi.Output<string>;
+  readonly clusterEndpoint: pulumi.Output<string>;
   readonly repoOwner: string;
   readonly repoName: string;
 
@@ -286,6 +287,7 @@ export class Forgejo extends pulumi.ComponentResource {
       childOpts,
     );
     this.serviceName = httpSvc.metadata.name;
+    this.clusterEndpoint = pulumi.interpolate`http://${httpSvc.metadata.name}.${this.namespace.metadata.name}.svc.cluster.local`;
 
     new k8s.core.v1.Service(
       "forgejo-ssh",
@@ -362,7 +364,7 @@ export class Forgejo extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "forgejo", namespace: this.namespace.metadata.name },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("public"),
           routes: [
             {
               match: `Host(\`git.${args.domain}\`) && !PathPrefix(\`/metrics\`) && !PathPrefix(\`/-/admin\`)`,

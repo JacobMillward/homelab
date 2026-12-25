@@ -6,6 +6,8 @@ export {
   HOME_TUNNEL_ADDRESS,
 } from "./tunnel";
 export { POD_CIDR } from "./cluster";
+export { entryPointsFor } from "./entry-points";
+export type { Visibility } from "./entry-points";
 export { DOMAIN, TRAEFIK_IP } from "./network";
 export { helmChart, dockerImage, dockerImageRef, goModule } from "./versions";
 export type { HelmChartRef, DockerImageRef, GoModuleRef } from "./versions";

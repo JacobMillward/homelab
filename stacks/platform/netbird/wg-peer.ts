@@ -3,7 +3,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import { HOME_TUNNEL_ADDRESS, VPS_TUNNEL_IP, dockerImage } from "homelab-lib";
 import { PlatformCtx } from "../context";
-import { buildForwardRules } from "./forward-rules";
+import { buildForwardRules, wrapForwardPolicy } from "./forward-rules";
 import { buildHomeWgConfig, WG_PRIVATE_KEY_PLACEHOLDER, WG_PSK_PLACEHOLDER } from "./wg-config";
 
 export interface VpsTunnelArgs {
@@ -25,7 +25,7 @@ export class VpsTunnel extends pulumi.ComponentResource {
 
     const core = pulumi
       .all([traefikIp, forgejoSshIp])
-      .apply(([https, ssh]) => buildForwardRules([{ port: 443, dest: https }, { port: 22, dest: ssh }]));
+      .apply(([https, ssh]) => wrapForwardPolicy(buildForwardRules([{ port: 443, dest: https }, { port: 22, dest: ssh }])));
     // The gateway has no fixed IP, so wg-quick resolves its Service name when the tunnel comes up.
     // Separate and non-fatal: a DNS hiccup must not take the public tunnel down with it.
     const otlp = pulumi.output(otlpGatewayHost).apply((gateway) =>

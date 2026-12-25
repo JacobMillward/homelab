@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { CrowdsecPluginSpec, PublicDnsSpec, createPublicDnsRecord } from "./traefik";
 import { buildNtfyServerConfig } from "./ntfy-config";
@@ -181,7 +181,7 @@ export class Ntfy extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "ntfy", namespace: ns },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("public"),
           routes: [
             {
               match: `Host(\`ntfy.${args.domain}\`)`,
