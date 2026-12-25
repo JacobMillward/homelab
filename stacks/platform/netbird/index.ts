@@ -66,6 +66,8 @@ export function setupNetbird(args: NetbirdArgs) {
     nbProvider,
     [server.serverDeployment, server.localApiRoute],
     { clientId: netbirdOidcClientId, clientSecret: netbirdOidcClientSecret },
+    traefikInternalIp,
+    "jacob-laptop",
   );
 
   // Dex reads Authelia's client_id/secret from its own sqlite store (set by
