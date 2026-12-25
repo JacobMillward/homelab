@@ -152,7 +152,6 @@ new PulumiOperator(ctx, {
   operatorNamespace: eso.operatorNamespace,
   forgejo: {
     endpoint: forgejo.endpoint,
-    clusterEndpoint: forgejo.clusterEndpoint,
     adminApiToken: forgejo.adminApiToken,
     repoOwner: forgejo.repoOwner,
     repoName: forgejo.repoName,

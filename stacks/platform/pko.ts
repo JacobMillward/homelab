@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, dockerImageRef, serviceNameAnnotation } from "homelab-lib";
+import { DOMAIN, TRAEFIK_IP, dockerImage, dockerImageRef, serviceNameAnnotation } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import {
   ForgejoAccessToken,
@@ -16,7 +16,6 @@ export interface PulumiOperatorArgs {
   operatorNamespace: k8s.core.v1.Namespace;
   forgejo: {
     endpoint: pulumi.Output<string>;
-    clusterEndpoint: pulumi.Output<string>;
     adminApiToken: pulumi.Output<string>;
     repoOwner: string;
     repoName: string;
@@ -136,7 +135,7 @@ export class PulumiOperator extends pulumi.ComponentResource {
         AWS_SECRET_ACCESS_KEY: { type: "Secret", secret: { name: "pulumi-platform-apps-creds", key: "AWS_SECRET_ACCESS_KEY" } },
       },
       backend: "s3://pulumi-state?endpoint=192.168.0.40:3900&disableSSL=true&s3ForcePathStyle=true&region=garage&response_checksum_validation=when_required",
-      projectRepo: pulumi.interpolate`${args.forgejo.clusterEndpoint}/${args.forgejo.repoOwner}/${args.forgejo.repoName}.git`,
+      projectRepo: pulumi.interpolate`${args.forgejo.endpoint}/${args.forgejo.repoOwner}/${args.forgejo.repoName}.git`,
       gitAuth: {
         accessToken: {
           type: "Secret",
@@ -164,7 +163,7 @@ export class PulumiOperator extends pulumi.ComponentResource {
               image: dockerImage("pulumiCli"),
               podTemplate: {
                 metadata: { annotations: serviceNameAnnotation("pulumi-operator-sync-platform") },
-                spec: { containers: [] },
+                spec: { containers: [], hostAliases: [{ ip: TRAEFIK_IP, hostnames: [`git.${DOMAIN}`] }] },
               },
             },
           },
@@ -189,7 +188,7 @@ export class PulumiOperator extends pulumi.ComponentResource {
               image: dockerImage("pulumiCli"),
               podTemplate: {
                 metadata: { annotations: serviceNameAnnotation("pulumi-operator-sync-apps") },
-                spec: { containers: [] },
+                spec: { containers: [], hostAliases: [{ ip: TRAEFIK_IP, hostnames: [`git.${DOMAIN}`] }] },
               },
             },
           },
