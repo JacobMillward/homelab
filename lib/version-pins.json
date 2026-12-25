@@ -84,7 +84,7 @@
     "ntfy": { "image": "binwiederhier/ntfy", "tag": "v2.38.4", "digest": "sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559" },
     "nodeExporter": { "image": "prom/node-exporter", "tag": "v1.13.1", "digest": "sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe" },
     "zot": { "image": "ghcr.io/project-zot/zot-linux-amd64", "tag": "v2.1.21", "digest": "sha256:8258443838e95989c13c891f78a02bc1c391b5a00591ffef24cb8c17cde28038", "tier": "core-infra" },
-    "haproxy": { "image": "haproxy", "tag": "3.4.4-alpine", "digest": "sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9", "tier": "core-infra" },
+    "haproxy": { "image": "haproxy", "tag": "3.4.8-alpine", "digest": "sha256:8aa6458a9d22a8364a2d2ee9ce93de0cc4a2789e3cf63f0b44adc972863724d7", "tier": "core-infra" },
     "crowdsecSpoaBouncer": { "image": "crowdsecurity/spoa-bouncer", "tag": "v0.3.1", "digest": "sha256:9d01409b5f9923ee8022800c12dc3cee3d82c1e131f82f4504c909369405bd22", "tier": "core-infra" }
   },
   "go": {
