@@ -75,7 +75,7 @@
     "mosquitto": { "image": "eclipse-mosquitto", "tag": "2.1.4-alpine", "digest": "sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4" },
     "joplin": { "image": "joplin/server", "tag": "3.7.3", "digest": "sha256:d951ce50b6d3d542393ebc4d08bd62d9a4fb0a6f6827abb861726c83560ecf97" },
     "authelia": { "image": "authelia/authelia", "tag": "4.39", "digest": "sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54", "tier": "core-infra" },
-    "onePasswordConnectApi": { "image": "1password/connect-api", "tag": "1.8.4", "digest": "sha256:0f74924c55c9156b8116f59f485223b2c2d30a5148d362562aa27838159bdffa" },
+    "onePasswordConnectApi": { "image": "1password/connect-api", "tag": "1.8.5", "digest": "sha256:9b653c5e6dc66e7cf61f247a27044b8bb2abecc7a55911eb32916d4fbfb3be12" },
     "onePasswordConnectSync": { "image": "1password/connect-sync", "tag": "1.8.4", "digest": "sha256:ca34850f2a20ca302e688a9347cdb696f29ce3bfc011d2554eff338e315c9089" },
     "pulumiCli": { "image": "pulumi/pulumi", "tag": "3.263.0-nonroot", "digest": "sha256:470b9e17d7544af3fd643fb5675849ff912639d0e7caa1a92852d7649ca0dad0" },
     "pulumiKubernetesOperator": { "image": "ghcr.io/pulumi/helm-charts/pulumi-kubernetes-operator", "tag": "2.9.1", "digest": "sha256:1454e81ca5d681f85d605e4051c50f7767a229821e1df52fa4cdd2208b3d12b1" },
