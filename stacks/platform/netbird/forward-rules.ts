@@ -17,3 +17,13 @@ export function buildForwardRules(forwards: Forward[]): { up: string; down: stri
     down: forwards.map((f) => rule("D", f)).join("; "),
   };
 }
+
+const ESTABLISHED = (op: "A" | "D") => `iptables -${op} FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT`;
+
+// Default-deny forwarding: only the listed forwards and their replies cross the pod.
+export function wrapForwardPolicy(rules: { up: string; down: string }): { up: string; down: string } {
+  return {
+    up: `${ESTABLISHED("A")}; iptables -P FORWARD DROP; ${rules.up}`,
+    down: `${rules.down}; ${ESTABLISHED("D")}; iptables -P FORWARD ACCEPT`,
+  };
+}

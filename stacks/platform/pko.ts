@@ -16,6 +16,7 @@ export interface PulumiOperatorArgs {
   operatorNamespace: k8s.core.v1.Namespace;
   forgejo: {
     endpoint: pulumi.Output<string>;
+    clusterEndpoint: pulumi.Output<string>;
     adminApiToken: pulumi.Output<string>;
     repoOwner: string;
     repoName: string;
@@ -132,7 +133,7 @@ export class PulumiOperator extends pulumi.ComponentResource {
         AWS_SECRET_ACCESS_KEY: { type: "Secret", secret: { name: "pulumi-platform-apps-creds", key: "AWS_SECRET_ACCESS_KEY" } },
       },
       backend: "s3://pulumi-state?endpoint=192.168.0.40:3900&disableSSL=true&s3ForcePathStyle=true&region=garage&response_checksum_validation=when_required",
-      projectRepo: pulumi.interpolate`${args.forgejo.endpoint}/${args.forgejo.repoOwner}/${args.forgejo.repoName}.git`,
+      projectRepo: pulumi.interpolate`${args.forgejo.clusterEndpoint}/${args.forgejo.repoOwner}/${args.forgejo.repoName}.git`,
       gitAuth: {
         accessToken: {
           type: "Secret",

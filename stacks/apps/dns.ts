@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
 import * as netbird from "@pulumi/netbird";
-import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
+import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, Visibility } from "homelab-lib";
 
 interface ForwardAuthSpec {
   address: string;
@@ -88,6 +88,7 @@ export class DnsRegistrar {
       servicePort: number;
       parent: pulumi.Resource;
       androidCompat?: boolean;
+      visibility: Visibility;
     },
   ) {
     if (opts.androidCompat) {
@@ -121,7 +122,7 @@ export class DnsRegistrar {
         kind: "IngressRoute",
         metadata: { name, namespace: opts.namespace },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor(opts.visibility),
           routes: [
             {
               match: `Host(\`${opts.host}\`)`,
@@ -147,7 +148,7 @@ export class DnsRegistrar {
       parent: pulumi.Resource;
     },
   ) {
-    this.createIngressRoute(name, opts);
+    this.createIngressRoute(name, { ...opts, visibility: "internal" });
     this.registerInternal(name, this.traefikInternalIp);
   }
 
@@ -162,7 +163,7 @@ export class DnsRegistrar {
       androidCompat?: boolean;
     },
   ) {
-    this.createIngressRoute(name, opts);
+    this.createIngressRoute(name, { ...opts, visibility: "public" });
     this.registerPublic(name, this.vpsIp);
   }
 }

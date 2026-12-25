@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -412,7 +412,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "netbird-grpc", namespace: this.namespace.metadata.name },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("public"),
           routes: [
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/signalexchange.SignalExchange/\`)`,
@@ -443,7 +443,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "netbird-backend", namespace: this.namespace.metadata.name },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("public"),
           routes: [
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/api\`)`,
@@ -494,7 +494,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "netbird-dashboard", namespace: this.namespace.metadata.name },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("internal"),
           routes: [
             {
               match: `Host(\`dashboard.internal.${DOMAIN}\`)`,

@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 export interface RegistryArgs {
@@ -168,7 +168,7 @@ export class Registry extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "registry", namespace: this.namespace.metadata.name },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("internal"),
           routes: [
             {
               match: `Host(\`registry.internal.${args.domain}\`)`,

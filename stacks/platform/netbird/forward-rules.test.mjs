@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildForwardRules } from "./forward-rules.ts";
+import { buildForwardRules, wrapForwardPolicy } from "./forward-rules.ts";
 
 const forwards = [
   { port: 443, dest: "10.0.0.1" },
@@ -26,4 +26,19 @@ test("a destination can be a shell expression that resolves at tunnel start", ()
   const { up } = buildForwardRules([{ port: 4318, dest }]);
   assert.ok(up.includes(`--to-destination ${dest}:4318`));
   assert.ok(up.includes(`-d ${dest} --dport 4318`));
+});
+
+test("the policy wrapper accepts established traffic, then drops by default", () => {
+  const { up } = wrapForwardPolicy(buildForwardRules(forwards));
+  const established = "iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT";
+  assert.ok(up.startsWith(`${established}; iptables -P FORWARD DROP; `));
+  assert.ok(up.includes("iptables -A FORWARD -p tcp -d 10.0.0.1 --dport 443 -j ACCEPT"));
+});
+
+test("the policy wrapper's down removes the accept and restores the default", () => {
+  const rules = buildForwardRules(forwards);
+  const { down } = wrapForwardPolicy(rules);
+  assert.ok(down.startsWith(rules.down));
+  assert.ok(down.includes("iptables -D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"));
+  assert.ok(down.endsWith("iptables -P FORWARD ACCEPT"));
 });

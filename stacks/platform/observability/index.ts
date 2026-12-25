@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { helmChart, serviceNameAnnotation } from "homelab-lib";
+import { helmChart, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 import { Agent } from "./agent";
@@ -195,7 +195,7 @@ export class Observability extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "hyperdx", namespace },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("internal"),
           routes: [
             {
               match: `Host(\`hyperdx.internal.${args.domain}\`)`,
@@ -229,7 +229,7 @@ export class Observability extends pulumi.ComponentResource {
         kind: "IngressRoute",
         metadata: { name: "hyperdx-api", namespace },
         spec: {
-          entryPoints: ["websecure"],
+          entryPoints: entryPointsFor("internal"),
           routes: [
             {
               match: `Host(\`hyperdx.internal.${args.domain}\`) && PathPrefix(\`/api/v2\`)`,

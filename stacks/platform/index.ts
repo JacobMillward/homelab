@@ -118,7 +118,7 @@ const netbird = setupNetbird({
   ctx,
   storageClassName: longhorn.storageClassName,
   traefikIp: traefik.loadBalancerIp,
-  traefikClusterIp: traefik.clusterIp,
+  traefikPublicIp: traefik.publicIp,
   traefikInternalIp: traefik.internalIp,
   forgejoSshIp: config.require("forgejoSshIp"),
   otlpGatewayHost: observability.gatewayHost,
@@ -152,6 +152,7 @@ new PulumiOperator(ctx, {
   operatorNamespace: eso.operatorNamespace,
   forgejo: {
     endpoint: forgejo.endpoint,
+    clusterEndpoint: forgejo.clusterEndpoint,
     adminApiToken: forgejo.adminApiToken,
     repoOwner: forgejo.repoOwner,
     repoName: forgejo.repoName,
