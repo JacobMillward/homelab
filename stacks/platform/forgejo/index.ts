@@ -59,7 +59,6 @@ export class Forgejo extends pulumi.ComponentResource {
   readonly oidcClient: OidcClientSpec;
   readonly adminApiToken: pulumi.Output<string>;
   readonly endpoint: pulumi.Output<string>;
-  readonly clusterEndpoint: pulumi.Output<string>;
   readonly repoOwner: string;
   readonly repoName: string;
 
@@ -287,7 +286,6 @@ export class Forgejo extends pulumi.ComponentResource {
       childOpts,
     );
     this.serviceName = httpSvc.metadata.name;
-    this.clusterEndpoint = pulumi.interpolate`http://${httpSvc.metadata.name}.${this.namespace.metadata.name}.svc.cluster.local`;
 
     new k8s.core.v1.Service(
       "forgejo-ssh",
