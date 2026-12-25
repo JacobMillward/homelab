@@ -6,6 +6,8 @@ export function configureNetbird(
   provider: netbird.Provider,
   dependsOn: pulumi.Resource[],
   oidc: { clientId: pulumi.Input<string>; clientSecret: pulumi.Input<string> },
+  internalTraefikIp: pulumi.Input<string>,
+  adminPeerName: string,
 ) {
   const opts = { provider, dependsOn };
 
@@ -56,19 +58,75 @@ export function configureNetbird(
     opts,
   );
 
-  // Expose the service CIDR as a network resource
-  new netbird.NetworkResource(
-    "k8s-service-cidr",
-    {
-      name: "k8s-service-cidr",
-      networkId: k8sNetwork.id,
-      address: "10.96.0.0/12",
-      description: "Kubernetes service CIDR",
-      groups: [allGroup.apply((g) => g.id)],
-      enabled: true,
-    },
+  // Destination groups come from the resources placed in them, so peers in
+  // "All" reach only what a policy below names.
+  const adminPeer = netbird.getPeerOutput({ name: adminPeerName }, opts);
+  const admins = new netbird.Group(
+    "admins",
+    { name: "admins", peers: [adminPeer.apply((p) => p.id)] },
     opts,
   );
+  const serviceNetwork = new netbird.Group("service-network", { name: "service-network" }, opts);
+  const internalTraefik = new netbird.Group("internal-traefik", { name: "internal-traefik" }, opts);
+  const clusterDns = new netbird.Group("cluster-dns", { name: "cluster-dns" }, opts);
+
+  const resource = (
+    name: string,
+    address: pulumi.Input<string>,
+    description: string,
+    group: netbird.Group,
+  ) =>
+    new netbird.NetworkResource(
+      name,
+      {
+        name,
+        networkId: k8sNetwork.id,
+        address,
+        description,
+        groups: [group.id],
+        enabled: true,
+      },
+      opts,
+    );
+
+  resource("k8s-service-cidr", "10.96.0.0/12", "Kubernetes service CIDR", serviceNetwork);
+  resource(
+    "internal-traefik",
+    pulumi.interpolate`${internalTraefikIp}/32`,
+    "Internal Traefik ClusterIP",
+    internalTraefik,
+  );
+  resource("cluster-dns", "10.96.0.10/32", "CoreDNS ClusterIP", clusterDns);
+
+  const allow = (
+    name: string,
+    sources: pulumi.Input<string>,
+    destinations: netbird.Group,
+    rules: { protocol: string; ports?: string[] }[],
+  ) =>
+    new netbird.Policy(
+      name,
+      {
+        name,
+        enabled: true,
+        rules: rules.map((r) => ({
+          name: `${name}-${r.protocol}`,
+          action: "accept",
+          bidirectional: false,
+          enabled: true,
+          protocol: r.protocol,
+          ports: r.ports,
+          sources: [sources],
+          destinations: [destinations.id],
+        })),
+      },
+      opts,
+    );
+
+  allow("admins-to-service-network", admins.id, serviceNetwork, [{ protocol: "all" }]);
+  allow("all-to-internal-traefik", allGroup.apply((g) => g.id), internalTraefik, [{ protocol: "tcp", ports: ["443"] }]);
+  allow("all-to-cluster-dns-udp", allGroup.apply((g) => g.id), clusterDns, [{ protocol: "udp", ports: ["53"] }]);
+  allow("all-to-cluster-dns-tcp", allGroup.apply((g) => g.id), clusterDns, [{ protocol: "tcp", ports: ["53"] }]);
 
   // Route traffic through the k8s-router peer group
   new netbird.NetworkRouter(
