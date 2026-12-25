@@ -36,7 +36,10 @@ export class PulumiOperator extends pulumi.ComponentResource {
       {
         chart: `oci://${chart.image}@${chart.digest}`,
         namespace: ns.metadata.name,
-        values: { podAnnotations: serviceNameAnnotation("pulumi-operator") },
+        values: {
+          podAnnotations: serviceNameAnnotation("pulumi-operator"),
+          resources: { requests: { cpu: "200m", memory: "256Mi" }, limits: { cpu: "200m", memory: "512Mi" } },
+        },
       },
       { parent: this },
     );
