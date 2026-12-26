@@ -3,6 +3,7 @@ import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import { makePlatformCtx } from "./context";
 import { Longhorn } from "./longhorn";
+import { Cilium } from "./cilium";
 import { MetalLB } from "./metallb";
 import { CertManager } from "./cert-manager";
 import { Traefik } from "./traefik";
@@ -59,6 +60,7 @@ const eso = new ExternalSecrets(ctx, {
   certManagerRelease: certManager.release,
 });
 
+new Cilium(ctx);
 const longhorn = new Longhorn(ctx);
 new MetalLB(ctx);
 const crowdsec = new CrowdSec(ctx, { storageClassName: longhorn.storageClassName });
