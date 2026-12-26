@@ -33,6 +33,10 @@ export function helmChart(name: keyof VersionsFile["helm"]): HelmChartRef {
   return ref;
 }
 
+export function helmRepoHosts(): string[] {
+  return [...new Set(Object.values(versions.helm).map((r) => new URL(r.registryUrl).hostname))].sort();
+}
+
 export function dockerImage(name: keyof VersionsFile["docker"]): string {
   const ref = dockerImageRef(name);
   return `${ref.image}:${ref.tag}@${ref.digest}`;
