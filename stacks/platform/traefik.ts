@@ -94,6 +94,8 @@ export class Traefik extends pulumi.ComponentResource {
           service: {
             spec: {
               loadBalancerIP: this.loadBalancerIp,
+              // Cluster policy SNATs the client IP once Cilium is the CNI.
+              externalTrafficPolicy: "Local",
             },
           },
           experimental: {
