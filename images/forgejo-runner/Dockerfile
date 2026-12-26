@@ -3,7 +3,7 @@ FROM code.forgejo.org/forgejo/runner:13.2.0@sha256:ca3d5eea46004789a175d1369eec6
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.30.1
 # renovate: datasource=npm depName=renovate
-ARG RENOVATE_VERSION=45.49.11
+ARG RENOVATE_VERSION=45.49.12
 
 # Host mode runs workflow steps in this image itself, so the toolchain the
 # workflows need has to be baked in rather than pulled per job.
