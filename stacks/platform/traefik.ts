@@ -98,6 +98,7 @@ export class Traefik extends pulumi.ComponentResource {
               externalTrafficPolicy: "Local",
             },
           },
+          global: { checkNewVersion: false, sendAnonymousUsage: false },
           experimental: {
             otlpLogs: true,
             plugins: {

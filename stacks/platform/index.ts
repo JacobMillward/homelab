@@ -1,3 +1,4 @@
+import { NetworkPolicies } from "./network-policies";
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
@@ -195,3 +196,4 @@ export const registryPassword = registry.password;
 export const forgejoServiceName = forgejo.serviceName;
 export const forgejoNamespace = forgejo.namespace.metadata.name;
 
+new NetworkPolicies(ctx);
