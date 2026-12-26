@@ -75,6 +75,12 @@ for (const mt of machineTypes) {
       - ip: ${TRAEFIK_IP}
         aliases:
           - registry.internal.${DOMAIN}`,
+        // Cilium's BPF masquerade breaks CoreDNS when kube-dns forwards to host DNS.
+        `machine:
+  features:
+    hostDNS:
+      enabled: true
+      forwardKubeDNSToHost: false`,
     ];
 
     if (mt === "controlplane") {
