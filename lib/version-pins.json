@@ -66,7 +66,7 @@
     }
   },
   "docker": {
-    "netbirdRouter": { "image": "netbirdio/netbird", "tag": "0.67.4", "digest": "sha256:ab1307e6189e4f51e5c05c518bb9699255aff2710e9872324f0e6814a2c5d043", "tier": "core-infra" },
+    "netbirdRouter": { "image": "netbirdio/netbird", "tag": "0.85.1", "digest": "sha256:bcdc996fb0435aecc41f9cd25862424e899ede8842b9d71ea85b89e35796a74c", "tier": "core-infra" },
     "netbirdWgPeer": { "image": "alpine", "tag": "3.24", "digest": "sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6", "tier": "core-infra" },
     "netbirdServer": { "image": "netbirdio/netbird-server", "tag": "0.82.0", "digest": "sha256:7b5b53b2dc8bc25639f791cf72d47cf86911894ff3f8a97cb79bab9be958109c", "tier": "core-infra" },
     "netbirdDashboard": { "image": "netbirdio/dashboard", "tag": "v2.101.0", "digest": "sha256:4ffc76afda0c0d8cf4de9cea50a293b4760e139d59c43f8a8080920eea307bd1", "tier": "core-infra" },
