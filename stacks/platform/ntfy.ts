@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { CrowdsecPluginSpec, PublicDnsSpec, createPublicDnsRecord } from "./traefik";
 import { buildNtfyServerConfig } from "./ntfy-config";
@@ -30,8 +30,25 @@ export class Ntfy extends pulumi.ComponentResource {
     });
     const childOpts = { parent: this };
 
-    const namespace = new k8s.core.v1.Namespace("ntfy", { metadata: { name: "ntfy" } }, childOpts);
+    const namespace = new k8s.core.v1.Namespace(
+      "ntfy",
+      { metadata: { name: "ntfy", labels: { [EXPOSURE_LABEL]: "public-facing" } } },
+      childOpts,
+    );
     const ns = namespace.metadata.name;
+    new k8s.apiextensions.CustomResource(
+      "ntfy-policy",
+      ciliumPolicyArgs(ns, {
+        name: "default",
+        ingressFrom: [
+          fromTraefik(PORT),
+          { namespace: "observability", ports: [{ port: PORT }] },
+          { namespace: "forgejo", ports: [{ port: PORT }] },
+        ],
+        egressTo: [DNS_EGRESS],
+      }),
+      childOpts,
+    );
     this.serviceUrl = "http://ntfy.ntfy.svc.cluster.local";
 
     const user = (name: string) => {
