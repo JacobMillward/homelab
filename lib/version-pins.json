@@ -35,7 +35,7 @@
     },
     "traefik": {
       "chart": "traefik",
-      "version": "42.3.1",
+      "version": "43.2.0",
       "registryUrl": "https://traefik.github.io/charts",
       "tier": "core-infra"
     },
