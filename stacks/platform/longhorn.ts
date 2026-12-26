@@ -44,7 +44,7 @@ export class Longhorn extends pulumi.ComponentResource {
           persistence: { defaultClassReplicaCount: 1 },
           defaultSettings: {
             defaultReplicaCount: '{"v1":"1","v2":"1"}',
-            backupTarget: "nfs://192.168.0.40:/volume1/Backup/longhorn",
+            backupTarget: "nfs://192.168.0.40:/volume1/longhorn",
             nodeDrainPolicy: "always-allow",
           },
         },
