@@ -24,7 +24,7 @@ export class Cilium extends pulumi.ComponentResource {
           // KubePrism, so the agent does not need kube-proxy to reach the API.
           k8sServiceHost: "localhost",
           k8sServicePort: 7445,
-          // BPF masquerade rewrote the source port and the NAS refused NFS (needs a port below 1024).
+          // BPF masquerade moves the NFS source port above 1024, which the NAS export refuses.
           bpf: { masquerade: false },
           // Pods that forward to ClusterIPs (netbird router, wg-home-peer) need per-packet LB.
           socketLB: { hostNamespaceOnly: true },
