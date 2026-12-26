@@ -71,7 +71,7 @@
     "netbirdServer": { "image": "netbirdio/netbird-server", "tag": "0.82.0", "digest": "sha256:7b5b53b2dc8bc25639f791cf72d47cf86911894ff3f8a97cb79bab9be958109c", "tier": "core-infra" },
     "netbirdDashboard": { "image": "netbirdio/dashboard", "tag": "v2.92.0", "digest": "sha256:fa2d8b02a81761e4d2a22df4041d13316b7635f1e93273eafeb53d4991e55b5a", "tier": "core-infra" },
     "crowdsecCurl": { "image": "curlimages/curl", "tag": "8.24.0", "digest": "sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c", "tier": "core-infra" },
-    "crowdsecKubectl": { "image": "alpine/kubectl", "tag": "1.37.3", "digest": "sha256:b35b0e25edaaa9ca3c2d2bd08a19a26983d82dfb82ab9e287f3c9610d0b5eb3d", "tier": "core-infra" },
+    "crowdsecKubectl": { "image": "alpine/kubectl", "tag": "1.37.4", "digest": "sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba", "tier": "core-infra" },
     "mosquitto": { "image": "eclipse-mosquitto", "tag": "2.1.4-alpine", "digest": "sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4" },
     "joplin": { "image": "joplin/server", "tag": "3.7.3", "digest": "sha256:d951ce50b6d3d542393ebc4d08bd62d9a4fb0a6f6827abb861726c83560ecf97" },
     "authelia": { "image": "authelia/authelia", "tag": "4.39", "digest": "sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54", "tier": "core-infra" },
