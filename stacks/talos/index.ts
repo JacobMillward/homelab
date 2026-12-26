@@ -75,13 +75,13 @@ for (const mt of machineTypes) {
       - ip: ${TRAEFIK_IP}
         aliases:
           - registry.internal.${DOMAIN}`,
-        // Cilium's BPF masquerade breaks CoreDNS when kube-dns forwards to host DNS.
+        // Breaks DNS under Cilium eBPF host routing (Cilium Helm docs, cilium#35153), with or without BPF masquerade.
         `machine:
   features:
     hostDNS:
       enabled: true
       forwardKubeDNSToHost: false`,
-        // Cilium is the CNI and replaces kube-proxy. The provider rejects the newer KubeFlannelCNIConfig and KubeProxyConfig documents.
+        // The talos provider rejects the newer KubeFlannelCNIConfig and KubeProxyConfig documents.
         `cluster:
   network:
     cni:
