@@ -1,7 +1,7 @@
 config:
   homelab-talos:clusterName: homelab
   homelab-talos:clusterEndpoint: https://192.168.100.10:6443
-  homelab-talos:talosVersion: v1.14.0
+  homelab-talos:talosVersion: v1.14.9
   homelab-talos:kubernetesVersion: v1.37.0
   homelab-talos:nodes:
     - name: nuc12i7
