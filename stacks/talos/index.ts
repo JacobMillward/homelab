@@ -81,6 +81,11 @@ for (const mt of machineTypes) {
     hostDNS:
       enabled: true
       forwardKubeDNSToHost: false`,
+        // Cilium is the CNI. The provider rejects the newer KubeFlannelCNIConfig document.
+        `cluster:
+  network:
+    cni:
+      name: none`,
     ];
 
     if (mt === "controlplane") {
