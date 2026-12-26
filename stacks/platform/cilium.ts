@@ -20,7 +20,13 @@ export class Cilium extends pulumi.ComponentResource {
         repositoryOpts: { repo: chart.registryUrl },
         values: {
           ipam: { mode: "kubernetes" },
-          kubeProxyReplacement: false,
+          kubeProxyReplacement: true,
+          // KubePrism, so the agent does not need kube-proxy to reach the API.
+          k8sServiceHost: "localhost",
+          k8sServicePort: 7445,
+          bpf: { masquerade: true },
+          // Pods that forward to ClusterIPs (netbird router, wg-home-peer) need per-packet LB.
+          socketLB: { hostNamespaceOnly: true },
           // Talos mounts cgroup2 and bpffs itself.
           cgroup: { autoMount: { enabled: false }, hostRoot: "/sys/fs/cgroup" },
           securityContext: {
