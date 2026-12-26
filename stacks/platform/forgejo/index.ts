@@ -293,6 +293,7 @@ export class Forgejo extends pulumi.ComponentResource {
         metadata: { name: "forgejo-ssh", namespace: this.namespace.metadata.name },
         spec: {
           type: "LoadBalancer",
+          externalTrafficPolicy: "Local",
           loadBalancerIP: args.sshLoadBalancerIp,
           selector: labels,
           ports: [{ name: "ssh", port: 22, targetPort: SSH_PUBLIC_PORT }],
