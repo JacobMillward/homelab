@@ -1,6 +1,8 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { dockerImage, DOMAIN, serviceNameAnnotation } from "homelab-lib";
+import {
+  dockerImage, DOMAIN, serviceNameAnnotation, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL,
+} from "homelab-lib";
 import { AppCtx } from "../app";
 
 export class Joplin extends pulumi.ComponentResource {
@@ -19,8 +21,23 @@ export class Joplin extends pulumi.ComponentResource {
 
     const ns = new k8s.core.v1.Namespace(
       "joplin",
-      {},
+      { metadata: { labels: { [EXPOSURE_LABEL]: "public-facing" } } },
       { ...childOpts },
+    );
+    new k8s.apiextensions.CustomResource(
+      "joplin-policy",
+      ciliumPolicyArgs(ns.metadata.name, {
+        name: "default",
+        ingressFrom: [
+          fromTraefik(22300),
+          {},
+          { namespace: "cnpg-system" },
+          { namespace: "otel-agent", ports: [{ port: 9187 }] },
+        ],
+        egressTo: [DNS_EGRESS, {}],
+        egressEntities: [{ entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] }],
+      }),
+      childOpts,
     );
 
     const cluster = new k8s.apiextensions.CustomResource(

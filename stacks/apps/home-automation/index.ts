@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { DOMAIN } from "homelab-lib";
+import { DOMAIN, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
 import { AppCtx } from "../app";
 import { deployMosquitto } from "./mosquitto";
 import { deployZigbee2mqtt } from "./zigbee2mqtt";
@@ -21,12 +21,22 @@ export class HomeAutomation extends pulumi.ComponentResource {
       {
         metadata: {
           labels: {
+            [EXPOSURE_LABEL]: "internal",
             "pod-security.kubernetes.io/enforce": "privileged",
             "pod-security.kubernetes.io/audit": "privileged",
             "pod-security.kubernetes.io/warn": "privileged",
           },
         },
       },
+      { parent: this },
+    );
+    new k8s.apiextensions.CustomResource(
+      "home-automation-policy",
+      ciliumPolicyArgs(ns.metadata.name, {
+        name: "default",
+        ingressFrom: [fromTraefik(8080), {}],
+        egressTo: [DNS_EGRESS, {}],
+      }),
       { parent: this },
     );
 
