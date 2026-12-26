@@ -105,6 +105,27 @@ export class Longhorn extends pulumi.ComponentResource {
       { parent: this, dependsOn: [noBackupJob] },
     );
 
+    // Longhorn's own policy only admits its pods. Cilium enforces it, which blocks the metrics scrape.
+    new k8s.networking.v1.NetworkPolicy(
+      "longhorn-manager-metrics",
+      {
+        metadata: { name: "longhorn-manager-metrics", namespace: ns.metadata.name },
+        spec: {
+          podSelector: { matchLabels: { app: "longhorn-manager" } },
+          policyTypes: ["Ingress"],
+          ingress: [
+            {
+              from: [{
+                namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": "otel-agent" } },
+              }],
+              ports: [{ port: 9500, protocol: "TCP" }],
+            },
+          ],
+        },
+      },
+      { parent: this, dependsOn: [release] },
+    );
+
     for (const [name, cron, retain] of recurringJobs) {
       new k8s.apiextensions.CustomResource(
         name,
