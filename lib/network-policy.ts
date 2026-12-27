@@ -69,7 +69,6 @@ const peerSelector = (r: PeerRule, own: string) => {
   return { matchLabels: { [NS_LABEL]: r.namespace ?? own, ...pods } };
 };
 
-export const API_SERVER_EGRESS: EntityRule = { entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] };
 
 export const fromTraefik = (port: number): PeerRule => ({
   namespace: "traefik",
@@ -173,6 +172,10 @@ export function clusterwidePolicies(a: ClusterwideArgs) {
     }),
     clusterwide("allow-kube-api-egress", {
       endpointSelector: withLabel(KUBE_API_LABEL, ["client", "webhook"]),
+      egress: [{ toEntities: apiPeers, toPorts: tcp(6443) }],
+    }),
+    clusterwide("allow-kube-api-cnpg-instances", {
+      endpointSelector: { ...instances, ...everyone },
       egress: [{ toEntities: apiPeers, toPorts: tcp(6443) }],
     }),
     clusterwide("allow-kube-api-webhook", {
