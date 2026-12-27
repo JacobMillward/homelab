@@ -8,7 +8,6 @@ import {
   HOME_AUTOMATION_NAMESPACE,
   fromTraefik,
   helmRepoHosts,
-  API_SERVER_EGRESS,
   clusterwidePolicies,
   EXPOSURE_LABEL,
   KUBE_API_LABEL,
@@ -141,7 +140,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         { namespace: "cnpg-system" },
       ],
       egressTo: [{ pods: { "cnpg.io/cluster": "forgejo-pg" } }],
-      egressEntities: [API_SERVER_EGRESS],
     });
     // Hosts the Renovate, typecheck and image jobs reached in a traced run, plus the Helm repos Renovate polls.
     const runnerHosts = [
