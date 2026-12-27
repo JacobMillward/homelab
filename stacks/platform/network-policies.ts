@@ -118,7 +118,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ...GITHUB, "api.github.com", "codeload.github.com", "registry.npmjs.org", "code.forgejo.org", "data.forgejo.org",
       "dl-cdn.alpinelinux.org", "ghcr.io", "quay.io", "registry.k8s.io", "hub.docker.com", "index.docker.io",
       "registry-1.docker.io", "auth.docker.io", "production.cloudfront.docker.com", "get.pulumi.com", "api.pulumi.com",
-      "registry.opentofu.org", "registry.terraform.io", "codeberg.org", "proxy.golang.org", ...helmRepoHosts(),
+      "registry.opentofu.org", "registry.terraform.io", "api.cloudflare.com", "codeberg.org", "proxy.golang.org", ...helmRepoHosts(),
     ];
     for (const app of ["forgejo-runner", "forgejo-runner-image-builder"]) {
       policy("forgejo", app, {
@@ -208,11 +208,11 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     policy("pulumi-operator", "default", {
       ingressFrom: [{}],
       ingressEntities: [API_SERVER_INGRESS],
-      egressTo: [DNS_EGRESS, {}, { namespace: "traefik", ports: [{ port: 8443 }] }],
+      egressTo: [DNS_EGRESS, {}, { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }] }],
       egressEntities: [API_SERVER_EGRESS],
       egressCidrs: [{ cidr: NAS, ports: [{ port: 3900 }] }],
       egressFqdns: [{
-        hosts: [...GITHUB, `git.${DOMAIN}`, "registry.opentofu.org", "registry.terraform.io", "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
+        hosts: [...GITHUB, `git.${DOMAIN}`, "registry.opentofu.org", "registry.terraform.io", "api.cloudflare.com", "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
         ports: [{ port: 443 }],
       }],
     });
