@@ -166,6 +166,8 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         fromTraefik(80),
         { pods: { app: "netbird-router" }, ports: [{ port: 80 }] },
       ],
+      // Dex fetches Authelia's OIDC discovery through the public name, which resolves to Traefik.
+      egressTo: [{ namespace: "traefik", ports: [{ port: 8443 }] }],
       egressFqdns: [{ hosts: ["pkgs.netbird.io"], ports: [{ port: 443 }] }],
     });
     policy("netbird", "dashboard", {
