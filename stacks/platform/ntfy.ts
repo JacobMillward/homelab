@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { CrowdsecPluginSpec, PublicDnsSpec, createPublicDnsRecord } from "./traefik";
 import { buildNtfyServerConfig } from "./ntfy-config";
@@ -44,9 +44,7 @@ export class Ntfy extends pulumi.ComponentResource {
           fromTraefik(PORT),
           { namespace: "observability", ports: [{ port: PORT }] },
           { namespace: "forgejo", ports: [{ port: PORT }] },
-          { namespace: "otel-agent", ports: [{ port: 9091 }] },
         ],
-        egressTo: [DNS_EGRESS],
       }),
       childOpts,
     );

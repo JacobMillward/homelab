@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import {
-  dockerImage, DOMAIN, serviceNameAnnotation, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL,
+  dockerImage, DOMAIN, serviceNameAnnotation, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL,
 } from "homelab-lib";
 import { AppCtx } from "../app";
 
@@ -32,10 +32,8 @@ export class Joplin extends pulumi.ComponentResource {
           fromTraefik(22300),
           {},
           { namespace: "cnpg-system" },
-          { namespace: "otel-agent", ports: [{ port: 9187 }] },
         ],
-        egressTo: [DNS_EGRESS, {}],
-        egressEntities: [{ entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] }],
+        egressTo: [{}],
       }),
       childOpts,
     );

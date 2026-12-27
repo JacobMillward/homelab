@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { DOMAIN, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
+import { DOMAIN, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
 import { AppCtx } from "../app";
 import { deployMosquitto } from "./mosquitto";
 import { deployZigbee2mqtt } from "./zigbee2mqtt";
@@ -35,7 +35,7 @@ export class HomeAutomation extends pulumi.ComponentResource {
       ciliumPolicyArgs(ns.metadata.name, {
         name: "default",
         ingressFrom: [fromTraefik(8080), {}],
-        egressTo: [DNS_EGRESS, {}],
+        egressTo: [{}],
         egressCidrs: [{ cidr: "192.168.100.5/32", ports: [{ port: 6638 }] }],
       }),
       { parent: this },

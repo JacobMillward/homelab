@@ -16,5 +16,5 @@ export { serviceNameAnnotation } from "./service-name";
 export { selfBuiltImage } from "./self-built-image";
 export type { RegistryTarget, SelfBuiltImageArgs } from "./self-built-image";
 export { HYBRID_TLS_SPEC, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "./tls-policy";
-export { ciliumPolicy, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, API_SERVER_EGRESS, API_SERVER_INGRESS, EXPOSURE_LABEL } from "./network-policy";
-export type { Exposure, PolicyArgs, PeerRule } from "./network-policy";
+export { ciliumPolicy, ciliumPolicyArgs, fromTraefik, API_SERVER_EGRESS, clusterwidePolicies, EXPOSURE_LABEL, KUBE_API_LABEL } from "./network-policy";
+export type { Exposure, KubeApiAccess, ScrapeTarget, PolicyArgs, PeerRule } from "./network-policy";
