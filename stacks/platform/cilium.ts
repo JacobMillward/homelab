@@ -44,8 +44,6 @@ export class Cilium extends pulumi.ComponentResource {
             podAnnotations: serviceNameAnnotation("cilium-operator"),
           },
           podAnnotations: serviceNameAnnotation("cilium"),
-          // Audit while the namespace policies soak. Remove to enforce.
-          policyAuditMode: true,
           hubble: {
             relay: { enabled: true },
             // Would-be drops only, so a week of them stays small.
