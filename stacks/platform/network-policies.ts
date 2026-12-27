@@ -49,6 +49,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("cnpg-system", "infra");
     policy("cnpg-system", "default", {
+      ingressFrom: [{ namespace: "otel-agent", ports: [{ port: 8080 }] }],
       ingressEntities: [API_SERVER_INGRESS],
       egressTo: [DNS_EGRESS, { ...CNPG_INSTANCES, ports: [{ port: 5432 }, { port: 8000 }] }],
       egressEntities: [API_SERVER_EGRESS],
@@ -75,7 +76,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("crowdsec", "infra");
     policy("crowdsec", "default", {
-      ingressFrom: [{}, fromTraefik(8080), { namespace: "forgejo", ports: [{ port: 8080 }] }],
+      ingressFrom: [{}, fromTraefik(8080), { namespace: "forgejo", ports: [{ port: 8080 }] }, { namespace: "otel-agent", ports: [{ port: 6060 }] }],
       egressTo: [DNS_EGRESS, {}],
       egressEntities: [API_SERVER_EGRESS],
       egressFqdns: [{ hosts: ["*.crowdsec.net", "raw.githubusercontent.com", "release-assets.githubusercontent.com"], ports: [{ port: 443 }] }],
@@ -88,6 +89,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         fromTraefik(3000),
         { pods: { app: "forgejo-runner" }, ports: [{ port: 3000 }] },
         { pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 3000 }] },
+        { namespace: "otel-agent", ports: [{ port: 3000 }] },
         { namespace: "netbird", pods: { app: "wg-home-peer" }, ports: [{ port: 2222 }] },
       ],
       ingressEntities: [{ entities: ["world", "remote-node"], ports: [{ port: 2222 }] }],
@@ -135,7 +137,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     exposure("netbird", "public-facing");
     policy("netbird", "server", {
       selector: { matchLabels: { app: "netbird-server" } },
-      ingressFrom: [fromTraefik(80)],
+      ingressFrom: [fromTraefik(80), { namespace: "otel-agent", ports: [{ port: 9090 }] }],
       egressTo: [DNS_EGRESS],
       egressFqdns: [{ hosts: ["pkgs.netbird.io"], ports: [{ port: 443 }] }],
     });
@@ -184,7 +186,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("external-secrets", "infra");
     policy("external-secrets", "default", {
-      ingressFrom: [{}],
+      ingressFrom: [{}, { namespace: "otel-agent", ports: [{ port: 8080 }] }],
       ingressEntities: [API_SERVER_INGRESS],
       egressTo: [DNS_EGRESS, {}, { namespace: "onepassword-connect", ports: [{ port: 8080 }] }],
       egressEntities: [API_SERVER_EGRESS],
@@ -192,7 +194,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("onepassword-connect", "infra");
     policy("onepassword-connect", "default", {
-      ingressFrom: [{ namespace: "external-secrets", ports: [{ port: 8080 }] }, {}],
+      ingressFrom: [{ namespace: "external-secrets", ports: [{ port: 8080 }] }, {}, { namespace: "otel-agent", ports: [{ port: 8080 }] }],
       egressTo: [DNS_EGRESS, {}],
       egressFqdns: [{ hosts: ["*.1password.com", "*.1passwordservices.com"], ports: [{ port: 443 }] }],
     });
