@@ -212,7 +212,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressEntities: [API_SERVER_EGRESS],
       egressCidrs: [{ cidr: NAS, ports: [{ port: 3900 }] }],
       egressFqdns: [{
-        hosts: [...GITHUB, `git.${DOMAIN}`, "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
+        hosts: [...GITHUB, `git.${DOMAIN}`, "registry.opentofu.org", "registry.terraform.io", "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
         ports: [{ port: 443 }],
       }],
     });
