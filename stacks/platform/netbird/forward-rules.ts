@@ -18,6 +18,12 @@ export function buildForwardRules(forwards: Forward[]): { up: string; down: stri
   };
 }
 
+// Pods send 1500-byte segments but the tunnel MTU is smaller, and the ICMP errors that would shrink them never reach the sender.
+export const CLAMP_MSS = {
+  up: "iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu",
+  down: "iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu",
+};
+
 const ESTABLISHED = (op: "A" | "D") => `iptables -${op} FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT`;
 
 // Default-deny forwarding: only the listed forwards and their replies cross the pod.

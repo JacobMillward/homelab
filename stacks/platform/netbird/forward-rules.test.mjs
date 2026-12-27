@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildForwardRules, wrapForwardPolicy } from "./forward-rules.ts";
+import { buildForwardRules, wrapForwardPolicy, CLAMP_MSS } from "./forward-rules.ts";
 
 const forwards = [
   { port: 443, dest: "10.0.0.1" },
@@ -41,4 +41,9 @@ test("the policy wrapper's down removes the accept and restores the default", ()
   assert.ok(down.startsWith(rules.down));
   assert.ok(down.includes("iptables -D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"));
   assert.ok(down.endsWith("iptables -P FORWARD ACCEPT"));
+});
+
+test("forwarded handshakes get their MSS clamped to the tunnel MTU", () => {
+  assert.equal(CLAMP_MSS.up, "iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu");
+  assert.equal(CLAMP_MSS.down, CLAMP_MSS.up.replace(" -A ", " -D "));
 });
