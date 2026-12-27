@@ -10,6 +10,7 @@ import {
   API_SERVER_INGRESS,
   EXPOSURE_LABEL,
   Exposure,
+  DOMAIN,
 } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
@@ -211,7 +212,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressEntities: [API_SERVER_EGRESS],
       egressCidrs: [{ cidr: NAS, ports: [{ port: 3900 }] }],
       egressFqdns: [{
-        hosts: [...GITHUB, "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
+        hosts: [...GITHUB, `git.${DOMAIN}`, "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
         ports: [{ port: 443 }],
       }],
     });
