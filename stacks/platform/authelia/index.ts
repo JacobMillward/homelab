@@ -3,7 +3,7 @@ import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as tls from "@pulumi/tls";
 import * as command from "@pulumi/command";
-import { dockerImage, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
+import { dockerImage, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { PublicDnsSpec, createPublicDnsRecord } from "../traefik";
 import { buildAutheliaConfig } from "./config";
@@ -41,8 +41,7 @@ export class Authelia extends pulumi.ComponentResource {
       "authelia-policy",
       ciliumPolicyArgs(this.namespace.metadata.name, {
         name: "default",
-        ingressFrom: [fromTraefik(9091), { namespace: "otel-agent", ports: [{ port: 9959 }] }],
-        egressTo: [DNS_EGRESS],
+        ingressFrom: [fromTraefik(9091)],
       }),
       childOpts,
     );

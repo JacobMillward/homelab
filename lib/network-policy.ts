@@ -18,8 +18,6 @@ export interface PeerRule {
   /** Pod labels of the peer. Omit to match every pod in `namespace`. */
   pods?: Selector;
   ports?: Port[];
-  /** Mark the DNS peer so hostname rules can inspect its lookups. */
-  dns?: boolean;
 }
 
 export interface FqdnRule {
@@ -71,17 +69,7 @@ const peerSelector = (r: PeerRule, own: string) => {
   return { matchLabels: { [NS_LABEL]: r.namespace ?? own, ...pods } };
 };
 
-const dnsRules = { dns: [{ matchPattern: "*" }] };
-
-export const DNS_EGRESS: PeerRule = {
-  namespace: "kube-system",
-  pods: { "k8s-app": "kube-dns" },
-  ports: [{ port: 53, protocol: "UDP" }, { port: 53, protocol: "TCP" }],
-  dns: true,
-};
-
 export const API_SERVER_EGRESS: EntityRule = { entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] };
-export const API_SERVER_INGRESS: EntityRule = { entities: ["kube-apiserver", "host"] };
 
 export const fromTraefik = (port: number): PeerRule => ({
   namespace: "traefik",
@@ -98,16 +86,8 @@ export function ciliumPolicy(a: PolicyArgs) {
     })),
     ...(a.ingressEntities ?? []).map((r) => ({ fromEntities: r.entities, toPorts: toPorts(r) })),
   ];
-  // Hostname rules only work when Cilium's DNS proxy sees the lookups.
-  const withDns = (a.egressFqdns?.length ?? 0) > 0;
   const egress: object[] = [
-    ...(a.egressTo ?? []).map((r) => {
-      const tp = toPorts(r);
-      return {
-        toEndpoints: [peerSelector(r, a.namespace)],
-        toPorts: withDns && r.dns && tp ? [{ ...tp[0], rules: dnsRules }] : tp,
-      };
-    }),
+    ...(a.egressTo ?? []).map((r) => ({ toEndpoints: [peerSelector(r, a.namespace)], toPorts: toPorts(r) })),
     ...(a.egressFqdns ?? []).map((r) => ({
       toFQDNs: r.hosts.map((h) => (h.includes("*") ? { matchPattern: h } : { matchName: h })),
       toPorts: toPorts(r),
@@ -135,4 +115,86 @@ export function ciliumPolicyArgs(namespace: pulumi.Input<string>, a: Omit<Policy
     metadata: { name: a.name, namespace },
     spec: pulumi.output(namespace).apply((n) => ciliumPolicy({ ...a, namespace: n }).spec),
   };
+}
+
+export const KUBE_API_LABEL = "kube-api";
+/** "client" namespaces may call the API server. "webhook" ones may also be called by it. */
+export type KubeApiAccess = "client" | "webhook";
+
+export interface ScrapeTarget {
+  namespace: string;
+  port: number;
+}
+
+export interface ClusterwideArgs {
+  /** Pods outside the baseline: namespaces with their own policy model, and pods awaiting one. */
+  exempt: { namespaces: string[]; apps: string[] };
+  scrape: ScrapeTarget[];
+}
+
+const NS_LABELS = "k8s:io.cilium.k8s.namespace.labels";
+const nsPeer = (ns: string) => ({ matchLabels: { [NS_LABEL]: ns } });
+const tcp = (...ports: number[]) => toPorts({ ports: ports.map((port) => ({ port })) });
+const clusterwide = (name: string, spec: object) => ({
+  apiVersion: "cilium.io/v2",
+  kind: "CiliumClusterwideNetworkPolicy",
+  metadata: { name },
+  spec,
+});
+
+/**
+ * Cluster-wide rules shared by every namespace. Each rule selects the same scope as the baseline,
+ * because a rule that selects an exempt pod would switch on enforcement for it.
+ */
+export function clusterwidePolicies(a: ClusterwideArgs) {
+  const scope = [
+    { key: NS_LABEL, operator: "NotIn" as const, values: a.exempt.namespaces },
+    { key: "k8s:app", operator: "NotIn" as const, values: a.exempt.apps },
+  ];
+  const everyone = { matchExpressions: scope };
+  const withLabel = (key: string, values: string[]) => ({
+    matchExpressions: [{ key: `${NS_LABELS}.${key}`, operator: "In" as const, values }],
+  });
+  const apiPeers = ["kube-apiserver", "host"];
+  const otel = nsPeer("otel-agent");
+  const instances = { matchLabels: { "k8s:cnpg.io/podRole": "instance" } };
+
+  return [
+    clusterwide("baseline-deny", { endpointSelector: everyone, ingress: [{}], egress: [{}] }),
+    clusterwide("allow-dns", {
+      endpointSelector: everyone,
+      egress: [{
+        toEndpoints: [{ matchLabels: { [NS_LABEL]: "kube-system", "k8s:k8s-app": "kube-dns" } }],
+        toPorts: [{
+          ports: [{ port: "53", protocol: "UDP" }, { port: "53", protocol: "TCP" }],
+          rules: { dns: [{ matchPattern: "*" }] },
+        }],
+      }],
+    }),
+    clusterwide("allow-kube-api-egress", {
+      endpointSelector: withLabel(KUBE_API_LABEL, ["client", "webhook"]),
+      egress: [{ toEntities: apiPeers, toPorts: tcp(6443) }],
+    }),
+    clusterwide("allow-kube-api-webhook", {
+      endpointSelector: withLabel(KUBE_API_LABEL, ["webhook"]),
+      ingress: [{ fromEntities: apiPeers }],
+    }),
+    clusterwide("scrape-egress", {
+      endpointSelector: otel,
+      egress: [
+        ...a.scrape.map((t) => ({ toEndpoints: [nsPeer(t.namespace)], toPorts: tcp(t.port) })),
+        { toEndpoints: [{ ...instances, matchExpressions: [{ key: NS_LABEL, operator: "Exists" }] }], toPorts: tcp(9187) },
+      ],
+    }),
+    ...a.scrape.map((t) =>
+      clusterwide(`scrape-${t.namespace}`, {
+        endpointSelector: { ...nsPeer(t.namespace), ...everyone },
+        ingress: [{ fromEndpoints: [otel], toPorts: tcp(t.port) }],
+      }),
+    ),
+    clusterwide("scrape-cnpg-instances", {
+      endpointSelector: { ...instances, ...everyone },
+      ingress: [{ fromEndpoints: [otel], toPorts: tcp(9187) }],
+    }),
+  ];
 }

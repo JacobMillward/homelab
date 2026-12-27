@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, ciliumPolicyArgs, fromTraefik, DNS_EGRESS, EXPOSURE_LABEL } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 export interface RegistryArgs {
@@ -37,9 +37,7 @@ export class Registry extends pulumi.ComponentResource {
         ingressFrom: [
           fromTraefik(5000),
           { namespace: "forgejo", ports: [{ port: 5000 }] },
-          { namespace: "otel-agent", ports: [{ port: 5000 }] },
         ],
-        egressTo: [DNS_EGRESS],
       }),
       childOpts,
     );
