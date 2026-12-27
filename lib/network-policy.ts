@@ -128,7 +128,7 @@ export function ciliumPolicy(a: PolicyArgs) {
 }
 
 // Namespaces listed here enforce their rules; the rest get allow-all until they are added.
-export const ENFORCED_NAMESPACES: ReadonlySet<string> = new Set<string>(["ntfy", "registry", "authelia", "joplin", "home-automation", "external-secrets", "onepassword-connect", "cert-manager", "cnpg-system", "observability", "otel-agent", "crowdsec"]);
+export const ENFORCED_NAMESPACES: ReadonlySet<string> = new Set<string>(["ntfy", "registry", "authelia", "joplin", "home-automation", "external-secrets", "onepassword-connect", "cert-manager", "cnpg-system", "observability", "otel-agent", "crowdsec", "forgejo", "netbird", "pulumi-operator"]);
 
 export function gatedPolicy(a: PolicyArgs, enforced: ReadonlySet<string> = ENFORCED_NAMESPACES) {
   const p = ciliumPolicy(a);
