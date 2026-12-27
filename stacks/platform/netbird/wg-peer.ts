@@ -1,7 +1,7 @@
 import * as crypto from "crypto";
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { HOME_TUNNEL_ADDRESS, VPS_TUNNEL_IP, dockerImage } from "homelab-lib";
+import { HOME_TUNNEL_ADDRESS, VPS_TUNNEL_IP, dockerImage, ciliumPolicy } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { buildForwardRules, wrapForwardPolicy } from "./forward-rules";
 import { buildHomeWgConfig, WG_PRIVATE_KEY_PLACEHOLDER, WG_PSK_PLACEHOLDER } from "./wg-config";
@@ -49,6 +49,32 @@ export class VpsTunnel extends pulumi.ComponentResource {
       {
         metadata: { name: "wg-home-config-template", namespace: namespace.metadata.name },
         data: { "wg0.conf": wgConfig },
+      },
+      { parent: this },
+    );
+
+    // Only what the tunnel forwards, plus the packages and tunnel endpoint it needs at start.
+    new k8s.apiextensions.CustomResource(
+      "wg-home-peer-policy",
+      {
+        apiVersion: "cilium.io/v2",
+        kind: "CiliumNetworkPolicy",
+        metadata: { name: "wg-home-peer", namespace: namespace.metadata.name },
+        spec: pulumi.all([namespace.metadata.name, vpsIp]).apply(
+          ([ns, ip]) =>
+            ciliumPolicy({
+              name: "wg-home-peer",
+              namespace: ns,
+              selector: { matchLabels: { app: "wg-home-peer" } },
+              egressTo: [
+                { namespace: "traefik", pods: { "app.kubernetes.io/name": "traefik" }, ports: [{ port: 8444 }] },
+                { namespace: "forgejo", pods: { app: "forgejo" }, ports: [{ port: 2222 }] },
+                { namespace: "observability", ports: [{ port: 4318 }] },
+              ],
+              egressFqdns: [{ hosts: ["dl-cdn.alpinelinux.org"], ports: [{ port: 80 }, { port: 443 }] }],
+              egressCidrs: [{ cidr: `${ip}/32`, ports: [{ port: 51820, protocol: "UDP" }] }],
+            }).spec,
+        ),
       },
       { parent: this },
     );

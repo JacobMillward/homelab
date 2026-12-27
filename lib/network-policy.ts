@@ -9,6 +9,8 @@ const NS_LABEL = "k8s:io.kubernetes.pod.namespace";
 
 export interface Port {
   port: number;
+  /** Last port of a range that starts at `port`. */
+  endPort?: number;
   protocol?: "TCP" | "UDP";
 }
 
@@ -56,7 +58,7 @@ export interface PolicyArgs {
 
 const toPorts = (r: { ports?: Port[] }) =>
   r.ports?.length
-    ? [{ ports: r.ports.map((p) => ({ port: String(p.port), protocol: p.protocol ?? "TCP" })) }]
+    ? [{ ports: r.ports.map((p) => ({ port: String(p.port), ...(p.endPort && { endPort: p.endPort }), protocol: p.protocol ?? "TCP" })) }]
     : undefined;
 
 const peerSelector = (r: PeerRule, own: string) => {
@@ -148,7 +150,7 @@ const clusterwide = (name: string, spec: object) => ({
 export function clusterwidePolicies(a: ClusterwideArgs) {
   const scope = [
     { key: NS_LABEL, operator: "NotIn" as const, values: a.exempt.namespaces },
-    { key: "k8s:app", operator: "NotIn" as const, values: a.exempt.apps },
+    ...(a.exempt.apps.length ? [{ key: "k8s:app", operator: "NotIn" as const, values: a.exempt.apps }] : []),
   ];
   const everyone = { matchExpressions: scope };
   const withLabel = (key: string, values: string[]) => ({
