@@ -16,7 +16,6 @@ interface NetbirdArgs {
   traefikIp: string;
   traefikPublicIp: pulumi.Input<string>;
   traefikInternalIp: pulumi.Input<string>;
-  forgejoSshIp: pulumi.Input<string>;
   otlpGatewayHost: pulumi.Input<string>;
   forwardAuthSpec: ForwardAuthSpec;
   netbirdOidcClientId: pulumi.Input<string>;
@@ -147,7 +146,6 @@ export function setupNetbird(args: NetbirdArgs) {
       vpsIp: vps.ip,
       vpsWgPublicKey: vps.wgPublicKey,
       traefikIp: traefikPublicIp,
-      forgejoSshIp: args.forgejoSshIp,
       otlpGatewayHost: args.otlpGatewayHost,
     });
   }

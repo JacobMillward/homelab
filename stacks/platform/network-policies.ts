@@ -107,7 +107,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("crowdsec", "infra", "client");
     policy("crowdsec", "default", {
-      ingressFrom: [{}, fromTraefik(8080), { namespace: "forgejo", ports: [{ port: 8080 }] }],
+      ingressFrom: [{}, fromTraefik(8080)],
       egressTo: [{}],
       egressFqdns: [{ hosts: ["*.crowdsec.net", "raw.githubusercontent.com", "release-assets.githubusercontent.com"], ports: [{ port: 443 }] }],
     });
@@ -119,12 +119,9 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         fromTraefik(3000),
         { pods: { app: "forgejo-runner" }, ports: [{ port: 3000 }] },
         { pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 3000 }] },
-        { namespace: "netbird", pods: { app: "wg-home-peer" }, ports: [{ port: 2222 }] },
       ],
-      ingressEntities: [{ entities: ["world", "remote-node"], ports: [{ port: 2222 }] }],
       egressTo: [
         { pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] },
-        { namespace: "crowdsec", ports: [{ port: 8080 }] },
         { namespace: "traefik", ports: [{ port: 8443 }] },
       ],
       egressFqdns: [{ hosts: ["github.com"], ports: [{ port: 443 }] }],

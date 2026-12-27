@@ -1,21 +1,11 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import * as tls from "@pulumi/tls";
 import { dockerImage, RegistryTarget, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { OidcClientSpec } from "../authelia";
 import { CrowdsecPluginSpec, ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
 import { buildForgejoConfig } from "./config";
-import { SSH_HOST_KEY_DIR, SSH_HOST_KEY_FILE } from "./ssh-settings";
-import {
-  PROXY_CONFIG_DIR,
-  SPOA_CONFIG_PATH,
-  SSH_PUBLIC_PORT,
-  buildSpoaBouncerConfig,
-  buildSpoeConfig,
-  buildSshProxyConfig,
-} from "./ssh-proxy";
 import {
   GIT_UID,
   configVolume,
@@ -42,9 +32,7 @@ export interface ForgejoArgs {
   domain: string;
   storageClassName: pulumi.Input<string>;
   oidcClient: OidcClientSpec;
-  sshLoadBalancerIp: string;
   crowdsecPluginSpec: CrowdsecPluginSpec;
-  crowdsecSpoaBouncerApiKey: pulumi.Output<string>;
   forwardAuthSpec: ForwardAuthSpec;
   githubMirrorToken: pulumi.Input<string>;
   registry: RegistryTarget;
@@ -135,38 +123,6 @@ export class Forgejo extends pulumi.ComponentResource {
       childOpts,
     );
 
-    const sshHostKey = new tls.PrivateKey("forgejo-ssh-host-key", { algorithm: "ED25519" }, childOpts);
-    const sshHostKeySecret = new k8s.core.v1.Secret(
-      "forgejo-ssh-host-key",
-      {
-        metadata: { namespace: this.namespace.metadata.name },
-        stringData: { [SSH_HOST_KEY_FILE]: sshHostKey.privateKeyOpenssh },
-      },
-      childOpts,
-    );
-
-    const sshProxyConfig = new k8s.core.v1.ConfigMap(
-      "forgejo-ssh-proxy-config",
-      {
-        metadata: { namespace: this.namespace.metadata.name },
-        data: { "haproxy.cfg": buildSshProxyConfig(), "crowdsec.cfg": buildSpoeConfig() },
-      },
-      childOpts,
-    );
-
-    const spoaBouncerConfig = new k8s.core.v1.Secret(
-      "forgejo-spoa-bouncer-config",
-      {
-        metadata: { namespace: this.namespace.metadata.name },
-        stringData: {
-          "crowdsec-spoa-bouncer.yaml": args.crowdsecSpoaBouncerApiKey.apply((key) =>
-            buildSpoaBouncerConfig("http://crowdsec-service.crowdsec.svc.cluster.local:8080/", key),
-          ),
-        },
-      },
-      childOpts,
-    );
-
     const dataPvc = new k8s.core.v1.PersistentVolumeClaim(
       "forgejo-data",
       {
@@ -224,7 +180,6 @@ export class Forgejo extends pulumi.ComponentResource {
                   volumeMounts: [
                     dataVolumeMount,
                     { name: "tmp", mountPath: "/tmp" },
-                    { name: "ssh-host-key", mountPath: SSH_HOST_KEY_DIR, readOnly: true },
                   ],
                   readinessProbe: {
                     httpGet: { path: "/api/healthz", port: "http" },
@@ -233,42 +188,11 @@ export class Forgejo extends pulumi.ComponentResource {
                     failureThreshold: 3,
                   },
                 },
-                {
-                  name: "ssh-proxy",
-                  image: dockerImage("haproxy"),
-                  ports: [{ name: "ssh", containerPort: SSH_PUBLIC_PORT }],
-                  securityContext: containerSecurityContext,
-                  resources: {
-                    requests: { cpu: "10m", memory: "32Mi" },
-                    limits: { memory: "128Mi" },
-                  },
-                  volumeMounts: [{ name: "ssh-proxy-config", mountPath: PROXY_CONFIG_DIR, readOnly: true }],
-                },
-                {
-                  name: "crowdsec-spoa-bouncer",
-                  image: dockerImage("crowdsecSpoaBouncer"),
-                  securityContext: containerSecurityContext,
-                  resources: {
-                    requests: { cpu: "10m", memory: "64Mi" },
-                    limits: { memory: "192Mi" },
-                  },
-                  volumeMounts: [
-                    {
-                      name: "spoa-bouncer-config",
-                      mountPath: SPOA_CONFIG_PATH,
-                      subPath: "crowdsec-spoa-bouncer.yaml",
-                      readOnly: true,
-                    },
-                  ],
-                },
               ],
               volumes: [
                 configVolume(configSecret.metadata.name),
                 { name: "data", persistentVolumeClaim: { claimName: dataPvc.metadata.name } },
                 { name: "tmp", emptyDir: {} },
-                { name: "ssh-host-key", secret: { secretName: sshHostKeySecret.metadata.name, defaultMode: 0o440 } },
-                { name: "ssh-proxy-config", configMap: { name: sshProxyConfig.metadata.name } },
-                { name: "spoa-bouncer-config", secret: { secretName: spoaBouncerConfig.metadata.name } },
               ],
             },
           },
@@ -286,21 +210,6 @@ export class Forgejo extends pulumi.ComponentResource {
       childOpts,
     );
     this.serviceName = httpSvc.metadata.name;
-
-    new k8s.core.v1.Service(
-      "forgejo-ssh",
-      {
-        metadata: { name: "forgejo-ssh", namespace: this.namespace.metadata.name },
-        spec: {
-          type: "LoadBalancer",
-          externalTrafficPolicy: "Local",
-          loadBalancerIP: args.sshLoadBalancerIp,
-          selector: labels,
-          ports: [{ name: "ssh", port: 22, targetPort: SSH_PUBLIC_PORT }],
-        },
-      },
-      childOpts,
-    );
 
     // Same pattern as traefik.ts's authelia-crowdsec-middleware.
     const crowdsecMiddleware = new k8s.apiextensions.CustomResource(
