@@ -1,11 +1,18 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC, entryPointsFor } from "homelab-lib";
+import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
 const chart = helmChart("traefik");
+// Namespaces holding routes, middlewares or TLS options. A new app namespace must be added here to be served.
+const ROUTED_NAMESPACES = [
+  "traefik", "authelia", "forgejo", "netbird", "ntfy", "observability", "registry",
+  JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE,
+];
+// The only secrets Traefik reads: the default certificate and NetBird's own.
+const TLS_SECRETS = ["wildcard-tls", "netbird-tls"];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
 
 export interface TraefikArgs {
@@ -99,6 +106,12 @@ export class Traefik extends pulumi.ComponentResource {
             },
           },
           global: { checkNewVersion: false, sendAnonymousUsage: false },
+          // A cluster-wide ClusterRole would let a compromised Traefik read every secret.
+          rbac: { namespaced: true, secretResourceNames: TLS_SECRETS },
+          providers: {
+            kubernetesCRD: { namespaces: ROUTED_NAMESPACES },
+            kubernetesIngress: { enabled: false },
+          },
           experimental: {
             otlpLogs: true,
             plugins: {
