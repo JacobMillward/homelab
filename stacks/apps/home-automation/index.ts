@@ -36,6 +36,7 @@ export class HomeAutomation extends pulumi.ComponentResource {
         name: "default",
         ingressFrom: [fromTraefik(8080), {}],
         egressTo: [DNS_EGRESS, {}],
+        egressCidrs: [{ cidr: "192.168.100.5/32", ports: [{ port: 6638 }] }],
       }),
       { parent: this },
     );
