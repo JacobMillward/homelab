@@ -33,11 +33,8 @@ const NAS = "192.168.0.40/32";
 const GITHUB = ["github.com", "*.githubusercontent.com"];
 const CNPG_INSTANCES = { namespace: "*", pods: { "cnpg.io/podRole": "instance" } };
 
-// Namespaces and apps whose pods have no policy of their own yet, so the baseline must skip them.
-const EXEMPT = {
-  namespaces: ["kube-system", "longhorn-system"],
-  apps: ["netbird-router", "wg-home-peer"],
-};
+// Namespaces whose pods have no policy of their own yet, so the baseline must skip them.
+const EXEMPT = { namespaces: ["kube-system", "longhorn-system"], apps: [] };
 const SCRAPE: ScrapeTarget[] = [
   { namespace: "cert-manager", port: 9402 },
   { namespace: "traefik", port: 9100 },
@@ -175,7 +172,24 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       selector: { matchLabels: { app: "netbird-dashboard" } },
       ingressFrom: [fromTraefik(80)],
     });
-    // netbird-router and wg-home-peer forward traffic and stay unrestricted for now.
+    // Direct WireGuard to peers and STUN need arbitrary UDP. The rest is the control plane and the routed cluster traffic.
+    policy("netbird", "router", {
+      selector: { matchLabels: { app: "netbird-router" } },
+      ingressEntities: [{ entities: ["world"], ports: [{ port: 51820, protocol: "UDP" }] }],
+      egressTo: [{ pods: { app: "netbird-server" }, ports: [{ port: 80 }, { port: 3478, protocol: "UDP" }] }],
+      egressFqdns: [
+        { hosts: [`netbird.${DOMAIN}`], ports: [{ port: 443 }, { port: 33443 }, { port: 3478, protocol: "UDP" }] },
+      ],
+      egressCidrs: ["9.9.9.9/32", "149.112.112.112/32"].map((cidr) => ({
+        cidr,
+        ports: [{ port: 53, protocol: "UDP" as const }, { port: 53 }],
+      })),
+      egressEntities: [
+        { entities: ["world"], ports: [{ port: 1024, endPort: 65535, protocol: "UDP" }] },
+        // Peers reach the service network through this pod, and NetBird ACLs decide what.
+        { entities: ["cluster"] },
+      ],
+    });
 
     exposure("observability", "infra", "client");
     policy("observability", "default", {
