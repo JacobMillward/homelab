@@ -1,6 +1,4 @@
 import * as pulumi from "@pulumi/pulumi";
-import { SSH_LISTEN_PORT } from "./ssh-proxy";
-import { buildSshKeySizeSection, SSH_HOST_KEY_PATH, SSH_KEY_EXCHANGES } from "./ssh-settings";
 
 export interface ForgejoConfigArgs {
   domain: string;
@@ -24,19 +22,9 @@ RUN_MODE = prod
 DOMAIN = git.${args.domain}
 ROOT_URL = https://git.${args.domain}/
 HTTP_PORT = 3000
-SSH_DOMAIN = git.${args.domain}
-; The rootless image has no OpenSSH; the built-in server listens unprivileged.
-START_SSH_SERVER = true
-BUILTIN_SSH_SERVER_USER = git
-SSH_PORT = 22
-; Only the sidecar HAProxy reaches this, and it re-sends the PROXY header.
-SSH_LISTEN_HOST = 127.0.0.1
-SSH_LISTEN_PORT = ${SSH_LISTEN_PORT}
-SSH_SERVER_USE_PROXY_PROTOCOL = true
-SSH_SERVER_HOST_KEYS = ${SSH_HOST_KEY_PATH}
-SSH_SERVER_KEY_EXCHANGES = ${SSH_KEY_EXCHANGES}
+; Git runs over HTTPS only.
+DISABLE_SSH = true
 
-${buildSshKeySizeSection()}
 [database]
 DB_TYPE = postgres
 HOST = ${dbHost}

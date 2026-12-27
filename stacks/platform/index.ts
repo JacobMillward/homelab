@@ -123,7 +123,6 @@ const netbird = setupNetbird({
   traefikIp: traefik.loadBalancerIp,
   traefikPublicIp: traefik.publicIp,
   traefikInternalIp: traefik.internalIp,
-  forgejoSshIp: config.require("forgejoSshIp"),
   otlpGatewayHost: observability.gatewayHost,
   forwardAuthSpec: traefik.forwardAuthSpec,
   vps: vpsConfig,
@@ -136,10 +135,8 @@ const forgejo = new Forgejo(ctx, {
   domain: DOMAIN,
   storageClassName: longhorn.storageClassName,
   oidcClient: forgejoOidc,
-  sshLoadBalancerIp: config.require("forgejoSshIp"),
   crowdsecPluginSpec: traefik.crowdsecPluginSpec,
   forwardAuthSpec: traefik.forwardAuthSpec,
-  crowdsecSpoaBouncerApiKey: crowdsec.spoaBouncerApiKey,
   githubMirrorToken: config.requireSecret("githubMirrorToken"),
   registry: {
     pushHost: registry.pushHost,

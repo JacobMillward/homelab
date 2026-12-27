@@ -14,7 +14,6 @@ export interface CrowdSecArgs {
 
 export class CrowdSec extends pulumi.ComponentResource {
   readonly bouncerApiKey: pulumi.Output<string>;
-  readonly spoaBouncerApiKey: pulumi.Output<string>;
   readonly lapiServiceName: pulumi.Output<string>;
 
   constructor(ctx: PlatformCtx, args: CrowdSecArgs) {
@@ -52,22 +51,6 @@ export class CrowdSec extends pulumi.ComponentResource {
       {
         metadata: { namespace: ns.metadata.name },
         stringData: { key: this.bouncerApiKey },
-      },
-      childOpts,
-    );
-
-    const spoaBouncerKey = new random.RandomPassword(
-      "crowdsec-spoa-bouncer-key",
-      { length: 32, special: false },
-      childOpts,
-    );
-    this.spoaBouncerApiKey = spoaBouncerKey.result;
-
-    const spoaBouncerSecret = new k8s.core.v1.Secret(
-      "crowdsec-spoa-bouncer-key",
-      {
-        metadata: { namespace: ns.metadata.name },
-        stringData: { key: this.spoaBouncerApiKey },
       },
       childOpts,
     );
@@ -112,10 +95,6 @@ export class CrowdSec extends pulumi.ComponentResource {
               {
                 name: "BOUNCER_KEY_traefik",
                 valueFrom: { secretKeyRef: { name: bouncerSecret.metadata.name, key: "key" } },
-              },
-              {
-                name: "BOUNCER_KEY_spoa",
-                valueFrom: { secretKeyRef: { name: spoaBouncerSecret.metadata.name, key: "key" } },
               },
               { name: "ENROLL_KEY", value: enrollKey },
               { name: "ENROLL_INSTANCE_NAME", value: "homelab" },

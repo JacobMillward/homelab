@@ -11,7 +11,6 @@ export interface VpsTunnelArgs {
   vpsIp: pulumi.Input<string>;
   vpsWgPublicKey: pulumi.Input<string>;
   traefikIp: pulumi.Input<string>;
-  forgejoSshIp: pulumi.Input<string>;
   otlpGatewayHost: pulumi.Input<string>;
 }
 
@@ -21,11 +20,11 @@ export class VpsTunnel extends pulumi.ComponentResource {
       providers: { kubernetes: ctx.k8sProvider },
     });
 
-    const { namespace, vpsIp, vpsWgPublicKey, traefikIp, forgejoSshIp, otlpGatewayHost } = args;
+    const { namespace, vpsIp, vpsWgPublicKey, traefikIp, otlpGatewayHost } = args;
 
     const core = pulumi
-      .all([traefikIp, forgejoSshIp])
-      .apply(([https, ssh]) => wrapForwardPolicy(buildForwardRules([{ port: 443, dest: https }, { port: 22, dest: ssh }])));
+      .output(traefikIp)
+      .apply((https) => wrapForwardPolicy(buildForwardRules([{ port: 443, dest: https }])));
     // The gateway has no fixed IP, so wg-quick resolves its Service name when the tunnel comes up.
     // Separate and non-fatal: a DNS hiccup must not take the public tunnel down with it.
     const otlp = pulumi.output(otlpGatewayHost).apply((gateway) =>
@@ -68,7 +67,6 @@ export class VpsTunnel extends pulumi.ComponentResource {
               selector: { matchLabels: { app: "wg-home-peer" } },
               egressTo: [
                 { namespace: "traefik", pods: { "app.kubernetes.io/name": "traefik" }, ports: [{ port: 8444 }] },
-                { namespace: "forgejo", pods: { app: "forgejo" }, ports: [{ port: 2222 }] },
                 { namespace: "observability", ports: [{ port: 4318 }] },
               ],
               egressFqdns: [{ hosts: ["dl-cdn.alpinelinux.org"], ports: [{ port: 80 }, { port: 443 }] }],
