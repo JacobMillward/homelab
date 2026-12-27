@@ -11,8 +11,6 @@ const ROUTED_NAMESPACES = [
   "traefik", "authelia", "forgejo", "netbird", "ntfy", "observability", "registry",
   JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE,
 ];
-// The only secrets Traefik reads: the default certificate and NetBird's own.
-const TLS_SECRETS = ["wildcard-tls", "netbird-tls"];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
 
 export interface TraefikArgs {
@@ -106,8 +104,8 @@ export class Traefik extends pulumi.ComponentResource {
             },
           },
           global: { checkNewVersion: false, sendAnonymousUsage: false },
-          // A cluster-wide ClusterRole would let a compromised Traefik read every secret.
-          rbac: { namespaced: true, secretResourceNames: TLS_SECRETS },
+          // Secret access is limited to the routed namespaces. The chart's secretResourceNames breaks Traefik's list/watch.
+          rbac: { namespaced: true },
           providers: {
             kubernetesCRD: { namespaces: ROUTED_NAMESPACES },
             kubernetesIngress: { enabled: false },
