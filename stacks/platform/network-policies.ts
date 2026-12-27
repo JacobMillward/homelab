@@ -129,7 +129,11 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     // The bootstrap job writes users to the database and stores the admin token as a Secret.
     policy("forgejo", "bootstrap", {
       selector: { matchLabels: { app: "forgejo-bootstrap" } },
-      egressTo: [{ pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] }],
+      egressTo: [
+        { pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] },
+        // Registering the Authelia login source fetches its OIDC discovery through the public name.
+        { namespace: "traefik", ports: [{ port: 8443 }] },
+      ],
       egressEntities: [{ entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] }],
     });
     policy("forgejo", "pg", {
