@@ -126,10 +126,17 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ],
       egressFqdns: [{ hosts: ["github.com"], ports: [{ port: 443 }] }],
     });
+    // The bootstrap job writes users to the database and stores the admin token as a Secret.
+    policy("forgejo", "bootstrap", {
+      selector: { matchLabels: { app: "forgejo-bootstrap" } },
+      egressTo: [{ pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] }],
+      egressEntities: [{ entities: ["kube-apiserver", "host"], ports: [{ port: 6443 }] }],
+    });
     policy("forgejo", "pg", {
       selector: { matchLabels: { "cnpg.io/cluster": "forgejo-pg" } },
       ingressFrom: [
         { pods: { app: "forgejo" }, ports: [{ port: 5432 }] },
+        { pods: { app: "forgejo-bootstrap" }, ports: [{ port: 5432 }] },
         { pods: { "cnpg.io/cluster": "forgejo-pg" } },
         { namespace: "cnpg-system" },
       ],

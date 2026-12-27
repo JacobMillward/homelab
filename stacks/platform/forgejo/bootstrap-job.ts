@@ -131,6 +131,7 @@ fi
       spec: {
         backoffLimit: 1,
         template: {
+          metadata: { labels: { app: "forgejo-bootstrap" } },
           spec: {
             restartPolicy: "Never",
             serviceAccountName: sa.metadata.name,
