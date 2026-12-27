@@ -115,7 +115,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ...GITHUB, "api.github.com", "codeload.github.com", "registry.npmjs.org", "code.forgejo.org", "data.forgejo.org",
       "dl-cdn.alpinelinux.org", "ghcr.io", "quay.io", "registry.k8s.io", "hub.docker.com", "index.docker.io",
       "registry-1.docker.io", "auth.docker.io", "production.cloudfront.docker.com", "get.pulumi.com", "api.pulumi.com",
-      "registry.opentofu.org", "registry.terraform.io", "codeberg.org", ...helmRepoHosts(),
+      "registry.opentofu.org", "registry.terraform.io", "codeberg.org", "proxy.golang.org", ...helmRepoHosts(),
     ];
     for (const app of ["forgejo-runner", "forgejo-runner-image-builder"]) {
       policy("forgejo", app, {
