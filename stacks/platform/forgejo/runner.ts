@@ -82,6 +82,8 @@ server:
           template: {
             metadata: { labels, annotations: serviceNameAnnotation(name) },
             spec: {
+              // CI jobs never call the Kubernetes API, and Renovate's EKS probe would send it this token.
+              automountServiceAccountToken: false,
               // Pods resolve through CoreDNS, which never sees the node's
               // /etc/hosts, so the talos entry for the registry misses here.
               // Jobs also get Forgejo's public name as their server URL.
