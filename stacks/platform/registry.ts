@@ -34,7 +34,11 @@ export class Registry extends pulumi.ComponentResource {
       "registry-policy",
       ciliumPolicyArgs(this.namespace.metadata.name, {
         name: "default",
-        ingressFrom: [fromTraefik(5000), { namespace: "forgejo", ports: [{ port: 5000 }] }],
+        ingressFrom: [
+          fromTraefik(5000),
+          { namespace: "forgejo", ports: [{ port: 5000 }] },
+          { namespace: "otel-agent", ports: [{ port: 5000 }] },
+        ],
         egressTo: [DNS_EGRESS],
       }),
       childOpts,

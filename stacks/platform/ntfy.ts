@@ -44,6 +44,7 @@ export class Ntfy extends pulumi.ComponentResource {
           fromTraefik(PORT),
           { namespace: "observability", ports: [{ port: PORT }] },
           { namespace: "forgejo", ports: [{ port: PORT }] },
+          { namespace: "otel-agent", ports: [{ port: 9091 }] },
         ],
         egressTo: [DNS_EGRESS],
       }),

@@ -41,7 +41,7 @@ export class Authelia extends pulumi.ComponentResource {
       "authelia-policy",
       ciliumPolicyArgs(this.namespace.metadata.name, {
         name: "default",
-        ingressFrom: [fromTraefik(9091)],
+        ingressFrom: [fromTraefik(9091), { namespace: "otel-agent", ports: [{ port: 9959 }] }],
         egressTo: [DNS_EGRESS],
       }),
       childOpts,
