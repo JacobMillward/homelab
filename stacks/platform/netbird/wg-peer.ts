@@ -3,7 +3,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import { HOME_TUNNEL_ADDRESS, VPS_TUNNEL_IP, dockerImage, ciliumPolicy } from "homelab-lib";
 import { PlatformCtx } from "../context";
-import { buildForwardRules, wrapForwardPolicy } from "./forward-rules";
+import { buildForwardRules, wrapForwardPolicy, CLAMP_MSS } from "./forward-rules";
 import { buildHomeWgConfig, WG_PRIVATE_KEY_PLACEHOLDER, WG_PSK_PLACEHOLDER } from "./wg-config";
 
 export interface VpsTunnelArgs {
@@ -37,8 +37,8 @@ export class VpsTunnel extends pulumi.ComponentResource {
         vpsPublicKey,
         vpsIp: ip,
         vpsTunnelIp: VPS_TUNNEL_IP,
-        postUp: [`sysctl -w net.ipv4.ip_forward=1; ${c.up}`, `${o.up} || true`],
-        postDown: [c.down, `${o.down} || true`],
+        postUp: [`sysctl -w net.ipv4.ip_forward=1; ${CLAMP_MSS.up}; ${c.up}`, `${o.up} || true`],
+        postDown: [`${c.down}; ${CLAMP_MSS.down}`, `${o.down} || true`],
       }),
     );
     // The config is only read at tunnel start, so a change has to roll the pod.
