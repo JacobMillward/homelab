@@ -27,6 +27,8 @@ jobs:
       RENOVATE_AUTODISCOVER: "false"
       RENOVATE_REPOSITORIES: jacob/homelab
       RENOVATE_ONBOARDING: "false"
+      # Otherwise the OTEL detectors probe the cloud metadata address and the API server with the pod token.
+      RENOVATE_USE_CLOUD_METADATA_SERVICES: "false"
       RENOVATE_ALLOWED_COMMANDS: '["^bash scripts/generate-netbird-sdk\\.sh$"]'
       # Traces to the node agent. The runner is a host-mode pod, so cluster DNS resolves it.
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-agent.otel-agent.svc.cluster.local:4318
