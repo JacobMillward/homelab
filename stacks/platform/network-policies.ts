@@ -137,7 +137,11 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     exposure("netbird", "public-facing");
     policy("netbird", "server", {
       selector: { matchLabels: { app: "netbird-server" } },
-      ingressFrom: [fromTraefik(80), { namespace: "otel-agent", ports: [{ port: 9090 }] }],
+      ingressFrom: [
+        fromTraefik(80),
+        { namespace: "otel-agent", ports: [{ port: 9090 }] },
+        { pods: { app: "netbird-router" }, ports: [{ port: 80 }] },
+      ],
       egressTo: [DNS_EGRESS],
       egressFqdns: [{ hosts: ["pkgs.netbird.io"], ports: [{ port: 443 }] }],
     });
