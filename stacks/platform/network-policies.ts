@@ -3,6 +3,9 @@ import * as k8s from "@pulumi/kubernetes";
 import {
   ciliumPolicyArgs,
   PolicyArgs,
+  PeerRule,
+  JOPLIN_NAMESPACE,
+  HOME_AUTOMATION_NAMESPACE,
   fromTraefik,
   helmRepoHosts,
   API_SERVER_EGRESS,
@@ -16,6 +19,17 @@ import {
 } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
+// Where Traefik forwards: one entry per routed Service port.
+const BACKENDS: PeerRule[] = [
+  { namespace: "authelia", ports: [{ port: 9091 }] },
+  { namespace: "forgejo", ports: [{ port: 3000 }] },
+  { namespace: "ntfy", ports: [{ port: 8080 }] },
+  { namespace: "registry", ports: [{ port: 5000 }] },
+  { namespace: "netbird", ports: [{ port: 80 }] },
+  { namespace: "observability", ports: [{ port: 3000 }, { port: 8000 }] },
+  { namespace: JOPLIN_NAMESPACE, ports: [{ port: 22300 }] },
+  { namespace: HOME_AUTOMATION_NAMESPACE, ports: [{ port: 8080 }] },
+];
 const NAS = "192.168.0.40/32";
 const GITHUB = ["github.com", "*.githubusercontent.com"];
 const CNPG_INSTANCES = { namespace: "*", pods: { "cnpg.io/podRole": "instance" } };
@@ -83,17 +97,15 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     exposure("traefik", "public-facing", "client");
     policy("traefik", "default", {
-      ingressEntities: [
-        { entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8444 }] },
-      ],
+      ingressEntities: [{ entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }] }],
+      // Port 8444 trusts PROXY protocol headers, so only the VPS tunnel pods may reach it.
+      ingressFrom: [{ namespace: "netbird", pods: { app: "wg-home-peer" }, ports: [{ port: 8444 }] }],
+      // Traefik downloads the CrowdSec plugin at start.
+      egressFqdns: [{ hosts: ["plugins.traefik.io", ...GITHUB, "codeload.github.com"], ports: [{ port: 443 }] }],
       egressTo: [
         { namespace: "crowdsec", ports: [{ port: 8080 }] },
         { namespace: "otel-agent", ports: [{ port: 4317 }, { port: 4318 }] },
-      ],
-      // Traefik downloads the CrowdSec plugin at start.
-      egressFqdns: [{ hosts: ["plugins.traefik.io", ...GITHUB, "codeload.github.com"], ports: [{ port: 443 }] }],
-      egressEntities: [
-        { entities: ["cluster"], ports: [80, 3000, 5000, 8000, 8080, 9091, 22300].map((port) => ({ port })) },
+        ...BACKENDS,
       ],
     });
 
