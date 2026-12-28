@@ -13,4 +13,5 @@ export const SCRAPE_TARGETS: ScrapeTarget[] = [
   { job: "onepassword-connect", namespace: "onepassword-connect", labelSelector: "app=onepassword-connect", port: 8080, path: "/metrics" },
   { job: "ntfy", namespace: "ntfy", labelSelector: "app=ntfy", port: 9091, path: "/metrics" },
   { job: "zot", namespace: "registry", labelSelector: "app=registry", port: 5000, path: "/metrics" },
+  { job: "cilium", namespace: "kube-system", labelSelector: "k8s-app=cilium", port: 9965, path: "/metrics" },
 ];

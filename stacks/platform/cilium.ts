@@ -46,6 +46,7 @@ export class Cilium extends pulumi.ComponentResource {
           podAnnotations: serviceNameAnnotation("cilium"),
           hubble: {
             relay: { enabled: true },
+            metrics: { enabled: ["drop:sourceContext=namespace;destinationContext=namespace"] },
             // Would-be drops only, so a week of them stays small.
             export: {
               static: {
