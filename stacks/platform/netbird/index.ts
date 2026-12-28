@@ -6,7 +6,6 @@ import { DOMAIN } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { NetbirdServer } from "./server";
 import { NetbirdRouter } from "./router";
-import { VpsTunnel } from "./wg-peer";
 import { configureNetbird } from "./config";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -14,40 +13,23 @@ interface NetbirdArgs {
   ctx: PlatformCtx;
   storageClassName: string;
   traefikIp: string;
-  traefikPublicIp: pulumi.Input<string>;
   traefikInternalIp: pulumi.Input<string>;
-  otlpGatewayHost: pulumi.Input<string>;
   forwardAuthSpec: ForwardAuthSpec;
   netbirdOidcClientId: pulumi.Input<string>;
   netbirdOidcClientSecret: pulumi.Input<string>;
-  secretStoreName: pulumi.Input<string>;
-  vps?: {
-    ip: pulumi.Output<string>;
-    wgPublicKey: pulumi.Output<string>;
-    relayAddress: pulumi.Output<string>;
-    stunAddress: pulumi.Output<string>;
-  };
 }
 
 // Orchestrates: server deploy → API config → router deploy.
 // On a fresh deploy the server must be running before the NetBird
 // API provider can create setup keys and network routes.
 export function setupNetbird(args: NetbirdArgs) {
-  const { ctx, storageClassName, traefikIp, traefikPublicIp, traefikInternalIp, forwardAuthSpec, vps, netbirdOidcClientId, netbirdOidcClientSecret, secretStoreName } = args;
+  const { ctx, storageClassName, traefikIp, traefikInternalIp, forwardAuthSpec, netbirdOidcClientId, netbirdOidcClientSecret } = args;
   const config = new pulumi.Config();
 
   const server = new NetbirdServer(ctx, {
     storageClassName,
     traefikIp,
     forwardAuthSpec,
-   
-    secretStoreName,
-    vps: vps
-      ? {
-          relayAddress: vps.relayAddress,
-          stunAddress: vps.stunAddress,
-        }
-      : undefined,
   });
 
   // 2. Configure NetBird via API (groups, networks, DNS, setup key).
@@ -140,16 +122,6 @@ export function setupNetbird(args: NetbirdArgs) {
     storageClassName,
     setupKey: nbConfig.setupKey,
   });
-
-  if (vps) {
-    new VpsTunnel(ctx, {
-      namespace: server.namespace,
-      vpsIp: vps.ip,
-      vpsWgPublicKey: vps.wgPublicKey,
-      traefikIp: traefikPublicIp,
-      otlpGatewayHost: args.otlpGatewayHost,
-    });
-  }
 
   return {
     dnsZoneId: nbConfig.dnsZoneId,

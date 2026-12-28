@@ -32,26 +32,7 @@ const cloudflareDnsEditApiToken = config.requireSecret("cloudflareDnsEditApiToke
 const k8sProvider = new k8s.Provider("k8s-provider", {});
 const ctx = makePlatformCtx(k8sProvider);
 
-const vps = new pulumi.StackReference(config.require("vpsStackRef"));
-
-function requireVpsOutput(
-  ref: pulumi.StackReference,
-  key: string,
-): pulumi.Output<string> {
-  return ref.getOutput(key).apply((v) => {
-    if (!v)
-      throw new Error(`vpsStackRef is set but "${key}" is missing. Deploy VPS first (just up vps).`);
-    return v as string;
-  });
-}
-
-const vpsConfig = {
-  ip: requireVpsOutput(vps, "vpsIp"),
-  ipv6: requireVpsOutput(vps, "vpsIpv6"),
-  wgPublicKey: requireVpsOutput(vps, "vpsWgPublicKey"),
-  relayAddress: requireVpsOutput(vps, "relayAddress"),
-  stunAddress: requireVpsOutput(vps, "stunAddress"),
-};
+const homeWanIp = config.requireSecret("homeWanIp");
 
 const certManager = new CertManager(ctx, { cloudflareDnsEditApiToken });
 const eso = new ExternalSecrets(ctx, {
@@ -68,8 +49,7 @@ const crowdsec = new CrowdSec(ctx, { storageClassName: longhorn.storageClassName
 const traefik = new Traefik(ctx, {
   crowdsecBouncerApiKey: crowdsec.bouncerApiKey,
   cloudflareApiToken,
-  vpsIp: vpsConfig.ip,
-  vpsIpv6: vpsConfig.ipv6,
+  homeWanIp,
 });
 const forgejoMetricsToken = new random.RandomPassword("forgejo-metrics-token", { length: 32, special: false }).result;
 const observability = new Observability(ctx, {
@@ -120,12 +100,8 @@ const netbird = setupNetbird({
   ctx,
   storageClassName: longhorn.storageClassName,
   traefikIp: traefik.loadBalancerIp,
-  traefikPublicIp: traefik.publicIp,
   traefikInternalIp: traefik.internalIp,
-  otlpGatewayHost: observability.gatewayHost,
   forwardAuthSpec: traefik.forwardAuthSpec,
-  vps: vpsConfig,
-  secretStoreName: eso.secretStoreName,
   netbirdOidcClientId: netbirdOidc.clientId,
   netbirdOidcClientSecret: netbirdOidc.clientSecret,
 });
@@ -182,7 +158,7 @@ export const autheliaNamespace = authelia.namespace.metadata.name;
 export const netbirdOidcClientId = netbirdOidc.clientId;
 export const netbirdOidcClientSecret = netbirdOidc.clientSecret;
 export const forwardAuthSpec = traefik.forwardAuthSpec;
-export const vpsIp = vpsConfig.ip;
+export { homeWanIp };
 // Read by `just images`, which pushes with them when an image needs rebuilding.
 export const registryHost = registry.pushHost;
 export const registryUsername = registry.username;

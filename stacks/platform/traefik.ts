@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
+import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -12,14 +12,13 @@ const ROUTED_NAMESPACES = [
   JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE,
 ];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
-// Runs on every request to the public entry points, so a new public route needs no wiring of its own.
+// Runs on every request to the public entry point, so a new public route needs no wiring of its own.
 const CROWDSEC_ENTRY_MIDDLEWARE = "traefik-crowdsec-bouncer@kubernetescrd";
 
 export interface TraefikArgs {
   crowdsecBouncerApiKey: pulumi.Input<string>;
   cloudflareApiToken: pulumi.Input<string>;
-  vpsIp: pulumi.Input<string>;
-  vpsIpv6: pulumi.Input<string>;
+  homeWanIp: pulumi.Input<string>;
 }
 
 export interface ForwardAuthSpec {
@@ -43,7 +42,6 @@ export interface PublicDnsSpec {
   provider: cloudflare.Provider;
   zoneId: pulumi.Input<string>;
   ipv4: pulumi.Input<string>;
-  ipv6: pulumi.Input<string>;
 }
 
 // Apps register their own hostname rather than Traefik holding a list of them.
@@ -52,23 +50,17 @@ export function createPublicDnsRecord(
   subdomain: string,
   dns: PublicDnsSpec,
 ) {
-  for (const [suffix, type, content] of [
-    ["dns", "A", dns.ipv4],
-    ["dns-v6", "AAAA", dns.ipv6],
-  ] as const) {
-    new cloudflare.DnsRecord(
-      `${subdomain}-${suffix}`,
-      { zoneId: dns.zoneId, name: subdomain, type, content, proxied: false, ttl: 60 },
-      { provider: dns.provider, parent },
-    );
-  }
+  new cloudflare.DnsRecord(
+    `${subdomain}-dns`,
+    { zoneId: dns.zoneId, name: subdomain, type: "A", content: dns.ipv4, proxied: false, ttl: 60 },
+    { provider: dns.provider, parent },
+  );
 }
 
 export class Traefik extends pulumi.ComponentResource {
   readonly publicDns!: PublicDnsSpec;
   readonly loadBalancerIp: string;
   readonly internalIp: pulumi.Output<string>;
-  readonly publicIp: pulumi.Output<string>;
   readonly forwardAuthSpec: ForwardAuthSpec;
   readonly crowdsecPluginSpec: CrowdsecPluginSpec;
 
@@ -99,6 +91,8 @@ export class Traefik extends pulumi.ComponentResource {
         },
         values: {
           service: {
+            // The NetBird STUN Service shares this address on UDP 3478.
+            annotations: { "metallb.io/allow-shared-ip": "traefik" },
             spec: {
               loadBalancerIP: this.loadBalancerIp,
               // Cluster policy SNATs the client IP once Cilium is the CNI.
@@ -148,15 +142,6 @@ export class Traefik extends pulumi.ComponentResource {
           ports: {
             websecure: {
               asDefault: true,
-            },
-            // Reached only through the VPS tunnel's ClusterIP Service; never on the LoadBalancer.
-            public: {
-              port: 8444,
-              expose: { default: false },
-              exposedPort: 443,
-              protocol: "TCP",
-              proxyProtocol: { trustedIPs: [POD_CIDR] },
-              http: { tls: { enabled: true }, middlewares: [CROWDSEC_ENTRY_MIDDLEWARE] },
             },
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
@@ -300,11 +285,10 @@ export class Traefik extends pulumi.ComponentResource {
     this.publicDns = {
       provider: cloudflareProvider,
       zoneId: cloudflareZone.id,
-      ipv4: args.vpsIp,
-      ipv6: args.vpsIpv6,
+      ipv4: args.homeWanIp,
     };
 
-    // Static ID (chart fullname is "traefik" for this release name), not release.status - avoids an unknown-value cascade into wg-home-peer on every Traefik values change.
+    // Static ID (chart fullname is "traefik" for this release name), not release.status -.
     const helmSvc = k8s.core.v1.Service.get(
       "traefik-helm-svc",
       pulumi.interpolate`${ns.metadata.name}/traefik`,
@@ -332,22 +316,6 @@ export class Traefik extends pulumi.ComponentResource {
     );
 
     this.internalIp = internalSvc.spec.clusterIP;
-
-    // Target of the VPS tunnel: only routes that list the public entry point answer here.
-    const publicSvc = new k8s.core.v1.Service(
-      "traefik-public",
-      {
-        metadata: { name: "traefik-public", namespace: ns.metadata.name },
-        spec: {
-          type: "ClusterIP",
-          selector: helmSvc.spec.selector,
-          ports: [{ name: "public", port: 443, targetPort: 8444 }],
-        },
-      },
-      { parent: this, dependsOn: [release] },
-    );
-
-    this.publicIp = publicSvc.spec.clusterIP;
 
     // Target of the WAN port forward. Local keeps the real client IP for CrowdSec.
     new k8s.core.v1.Service(

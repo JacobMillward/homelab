@@ -1,6 +1,6 @@
 export type Visibility = "public" | "internal";
 
-// "public" is the VPS tunnel entry point and "direct" the home-IP one; internal routes must never be on either.
+// "direct" is the entry point behind the WAN forward; internal routes must never be on it.
 export function entryPointsFor(v: Visibility): string[] {
-  return v === "public" ? ["websecure", "public", "direct"] : ["websecure"];
+  return v === "public" ? ["websecure", "direct"] : ["websecure"];
 }
