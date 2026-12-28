@@ -1,6 +1,6 @@
 # Observability
 
-ClickStack (ClickHouse + HyperDX) in the cluster, OpenTelemetry collectors on the node and the VPS, ntfy for alerts.
+ClickStack (ClickHouse + HyperDX) in the cluster, OpenTelemetry collectors on the node, ntfy for alerts.
 
 ## Pieces
 
@@ -10,23 +10,20 @@ ClickStack (ClickHouse + HyperDX) in the cluster, OpenTelemetry collectors on th
 | ClickHouse, Keeper, MongoDB | namespace `observability` | ClickHouse and Keeper use the `longhorn-no-backup` class, so the NFS backups skip them. MongoDB (dashboards, alert rules) is backed up. |
 | Gateway collector | `clickstack-otel-collector` | Part of the ClickStack chart. Creates the tables and checks the team API key. |
 | Node collector | DaemonSet `otel-agent`, namespace `otel-agent` (the only privileged one; `observability` enforces `baseline`) | Container logs, kubelet and host metrics, cluster state, events, scraped service metrics, OTLP in from Traefik (traces, metrics, access logs). |
-| VPS collector | systemd `otel-collector` on the VPS | Host metrics, HAProxy logs and metrics, relay certificate expiry. Sends over WireGuard to the gateway (`10.99.0.2:4318`) with an on-disk queue. |
 | ntfy | `https://ntfy.millward-yuan.net` | Own auth, deny-all by default, behind the CrowdSec Traefik plugin. Runs in the cluster. |
 
 Retention: logs 30 days, metrics 90 days, traces 14 days (`HYPERDX_OTEL_EXPORTER_*_TTL` in `stacks/platform/observability/index.ts`).
 
 ## First-time setup (manual)
 
-The collector only accepts a key that belongs to a HyperDX team, and the team exists after the first user registers. Until then the node and VPS collectors cannot deliver data.
+The collector only accepts a key that belongs to a HyperDX team, and the team exists after the first user registers. Until then the node collector cannot deliver data.
 
 1. Open HyperDX over the mesh and register your user.
 2. Team Settings, copy the **API key**.
-3. Set it on both stacks and apply:
+3. Set it and apply:
    ```
    just pulumi platform config set --secret hyperdxIngestKey <key>
-   just pulumi vps config set --secret otlpApiKey <key>
    just up platform
-   just up vps      # recreates the VPS: short public outage; the IP is kept
    ```
    Run `pulumi up` in the background. A plain `just up platform` also applies any live drift, so preview first.
 4. Check data arrives: HyperDX, Logs and Metrics sources.
@@ -53,9 +50,8 @@ Not covered: OOMKilled, failed Renovate or CI jobs.
 
 - ntfy runs in the cluster, so it dies with the cluster. There is no active "homelab is down" page. The app's connection-lost notification is the only signal. Moving ntfy to the VPS later is possible.
 - No linked HAProxy to Traefik traces (TCP passthrough). Correlate by client IP and time.
-- Container logs on the VPS come from the Docker `json-file` driver (haproxy, relay). `journalctl` does not show those two; use `docker logs`.
 
-- The collectors mount only `/proc` and `/sys`, not the host root, so a compromised collector cannot read node or VPS secrets. The cost: no filesystem-usage metrics from `host_metrics`. Node disk comes from kubelet stats; the VPS has no disk-usage metric.
+- The collectors mount only `/proc` and `/sys`, not the host root, so a compromised collector cannot read node secrets. The cost: no filesystem-usage metrics from `host_metrics`. Node disk comes from kubelet stats; the VPS has no disk-usage metric.
 
 ## Not scraped
 
