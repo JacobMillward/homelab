@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: pnpm install --frozen-lockfile
       - run: |
-          for pkg in homelab-lib homelab-apps homelab-platform homelab-talos homelab-vps; do
+          for pkg in homelab-lib homelab-apps homelab-platform homelab-talos; do
             echo "::group::tsc --noEmit ($pkg)"
             pnpm --filter "$pkg" exec tsc --noEmit
             echo "::endgroup::"

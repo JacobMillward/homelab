@@ -17,8 +17,8 @@
   "lockFileMaintenance": { "enabled": true, "automerge": true },
   "packageRules": [
     {
-      "groupName": "talos/vps updates (manual only)",
-      "matchFileNames": ["stacks/talos/**", "stacks/vps/**"],
+      "groupName": "talos updates (manual only)",
+      "matchFileNames": ["stacks/talos/**"],
       "automerge": false
     },
     {
