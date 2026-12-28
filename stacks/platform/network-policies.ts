@@ -95,7 +95,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     policy("traefik", "default", {
       ingressEntities: [{ entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8445 }] }],
       // Traefik downloads the CrowdSec plugin at start.
-      egressFqdns: [{ hosts: ["plugins.traefik.io", ...GITHUB, "codeload.github.com"], ports: [{ port: 443 }] }],
+      egressFqdns: [{ hosts: ["plugins.traefik.io"], ports: [{ port: 443 }] }],
       egressTo: [
         { namespace: "crowdsec", ports: [{ port: 8080 }] },
         { namespace: "otel-agent", ports: [{ port: 4317 }, { port: 4318 }] },
