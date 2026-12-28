@@ -4,7 +4,7 @@ import * as random from "@pulumi/random";
 import { dockerImage, RegistryTarget, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { OidcClientSpec } from "../authelia";
-import { CrowdsecPluginSpec, ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
+import { ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
 import { buildForgejoConfig } from "./config";
 import {
   GIT_UID,
@@ -32,7 +32,6 @@ export interface ForgejoArgs {
   domain: string;
   storageClassName: pulumi.Input<string>;
   oidcClient: OidcClientSpec;
-  crowdsecPluginSpec: CrowdsecPluginSpec;
   forwardAuthSpec: ForwardAuthSpec;
   githubMirrorToken: pulumi.Input<string>;
   registry: RegistryTarget;
@@ -211,18 +210,6 @@ export class Forgejo extends pulumi.ComponentResource {
     );
     this.serviceName = httpSvc.metadata.name;
 
-    // Same pattern as traefik.ts's authelia-crowdsec-middleware.
-    const crowdsecMiddleware = new k8s.apiextensions.CustomResource(
-      "forgejo-crowdsec-middleware",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "crowdsec-bouncer", namespace: this.namespace.metadata.name },
-        spec: { plugin: { "crowdsec-bouncer": args.crowdsecPluginSpec } },
-      },
-      childOpts,
-    );
-
     const autheliaMiddleware = new k8s.apiextensions.CustomResource(
       "forgejo-authelia-middleware",
       {
@@ -278,7 +265,7 @@ export class Forgejo extends pulumi.ComponentResource {
               match: `Host(\`git.${args.domain}\`) && !PathPrefix(\`/metrics\`) && !PathPrefix(\`/-/admin\`)`,
               kind: "Rule",
               services: [{ name: httpSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }, { name: "security-headers" }],
+              middlewares: [{ name: "security-headers" }],
             },
             {
               // Explicit priority: the main rule's negations make it longer, so it would win.
@@ -286,19 +273,19 @@ export class Forgejo extends pulumi.ComponentResource {
               kind: "Rule",
               priority: 1000,
               services: [{ name: httpSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }, { name: "auth-ratelimit" }, { name: "security-headers" }],
+              middlewares: [{ name: "auth-ratelimit" }, { name: "security-headers" }],
             },
             {
               match: `Host(\`git.${args.domain}\`) && PathPrefix(\`/-/admin\`)`,
               kind: "Rule",
               services: [{ name: httpSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }, { name: "authelia" }, { name: "security-headers" }],
+              middlewares: [{ name: "authelia" }, { name: "security-headers" }],
             },
           ],
           tls: {},
         },
       },
-      { ...childOpts, dependsOn: [crowdsecMiddleware, autheliaMiddleware, headersMiddleware, authRateLimitMiddleware] },
+      { ...childOpts, dependsOn: [autheliaMiddleware, headersMiddleware, authRateLimitMiddleware] },
     );
 
     // 40 hex chars: Forgejo requires exactly that for a runner's shared secret.

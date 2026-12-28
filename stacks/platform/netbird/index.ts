@@ -40,6 +40,7 @@ export function setupNetbird(args: NetbirdArgs) {
     storageClassName,
     traefikIp,
     forwardAuthSpec,
+   
     secretStoreName,
     vps: vps
       ? {
