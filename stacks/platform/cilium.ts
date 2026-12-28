@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { helmChart, serviceNameAnnotation } from "homelab-lib";
+import { helmChart, serviceNameAnnotation, LB_POOL } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 const chart = helmChart("cilium");
@@ -11,7 +11,7 @@ export class Cilium extends pulumi.ComponentResource {
       providers: { kubernetes: ctx.k8sProvider },
     });
 
-    new k8s.helm.v3.Release(
+    const release = new k8s.helm.v3.Release(
       "cilium",
       {
         chart: chart.chart,
@@ -44,6 +44,7 @@ export class Cilium extends pulumi.ComponentResource {
             podAnnotations: serviceNameAnnotation("cilium-operator"),
           },
           podAnnotations: serviceNameAnnotation("cilium"),
+          l2announcements: { enabled: true },
           hubble: {
             relay: { enabled: true },
             metrics: { enabled: ["drop:sourceContext=namespace;destinationContext=namespace"] },
@@ -60,6 +61,30 @@ export class Cilium extends pulumi.ComponentResource {
         },
       },
       { parent: this },
+    );
+
+    // The CRDs are registered by the operator, so a first apply with the flag may need a second run.
+    new k8s.apiextensions.CustomResource(
+      "lb-ip-pool",
+      {
+        apiVersion: "cilium.io/v2",
+        kind: "CiliumLoadBalancerIPPool",
+        metadata: { name: "default-pool" },
+        spec: { blocks: [{ start: LB_POOL.start, stop: LB_POOL.stop }] },
+      },
+      { parent: this, dependsOn: [release] },
+    );
+
+    new k8s.apiextensions.CustomResource(
+      "l2-announcement",
+      {
+        apiVersion: "cilium.io/v2alpha1",
+        kind: "CiliumL2AnnouncementPolicy",
+        metadata: { name: "default" },
+        // Node NIC only, so nothing is announced on the VLAN sub-interfaces.
+        spec: { interfaces: ["^enp100s0$"], loadBalancerIPs: true },
+      },
+      { parent: this, dependsOn: [release] },
     );
   }
 }

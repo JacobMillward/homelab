@@ -54,7 +54,6 @@ Not covered: OOMKilled, failed Renovate or CI jobs.
 
 ## Not scraped
 
-- MetalLB: metrics are HTTPS behind an auth proxy, and the scrape config has no TLS or token support for it.
 - Pulumi operator (`:8383`) and Longhorn CSI sidecars (need `--http-endpoint`): not enabled.
 - Forgejo has no OpenTelemetry.
 - Renovate sends traces from the CI job (`OTEL_*` in `.forgejo/workflows/renovate.yml`).

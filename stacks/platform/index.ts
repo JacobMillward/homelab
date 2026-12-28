@@ -5,7 +5,6 @@ import * as random from "@pulumi/random";
 import { makePlatformCtx } from "./context";
 import { Longhorn } from "./longhorn";
 import { Cilium } from "./cilium";
-import { MetalLB } from "./metallb";
 import { CertManager } from "./cert-manager";
 import { Traefik, createPublicDnsRecord } from "./traefik";
 import { PostgreSQL } from "./postgresql";
@@ -44,7 +43,6 @@ const eso = new ExternalSecrets(ctx, {
 
 new Cilium(ctx);
 const longhorn = new Longhorn(ctx);
-new MetalLB(ctx);
 const crowdsec = new CrowdSec(ctx, { storageClassName: longhorn.storageClassName });
 const traefik = new Traefik(ctx, {
   crowdsecBouncerApiKey: crowdsec.bouncerApiKey,
