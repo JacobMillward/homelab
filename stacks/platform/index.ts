@@ -83,7 +83,6 @@ const observability = new Observability(ctx, {
 const ntfy = new Ntfy(ctx, {
   domain: DOMAIN,
   storageClassName: longhorn.storageClassName,
-  crowdsecPluginSpec: traefik.crowdsecPluginSpec,
   publicDns: traefik.publicDns,
 });
 
@@ -125,7 +124,6 @@ const netbird = setupNetbird({
   traefikInternalIp: traefik.internalIp,
   otlpGatewayHost: observability.gatewayHost,
   forwardAuthSpec: traefik.forwardAuthSpec,
-  crowdsecPluginSpec: traefik.crowdsecPluginSpec,
   vps: vpsConfig,
   secretStoreName: eso.secretStoreName,
   netbirdOidcClientId: netbirdOidc.clientId,
@@ -136,7 +134,6 @@ const forgejo = new Forgejo(ctx, {
   domain: DOMAIN,
   storageClassName: longhorn.storageClassName,
   oidcClient: forgejoOidc,
-  crowdsecPluginSpec: traefik.crowdsecPluginSpec,
   forwardAuthSpec: traefik.forwardAuthSpec,
   githubMirrorToken: config.requireSecret("githubMirrorToken"),
   registry: {
@@ -185,7 +182,6 @@ export const autheliaNamespace = authelia.namespace.metadata.name;
 export const netbirdOidcClientId = netbirdOidc.clientId;
 export const netbirdOidcClientSecret = netbirdOidc.clientSecret;
 export const forwardAuthSpec = traefik.forwardAuthSpec;
-export const crowdsecPluginSpec = traefik.crowdsecPluginSpec;
 export const vpsIp = vpsConfig.ip;
 // Read by `just images`, which pushes with them when an image needs rebuilding.
 export const registryHost = registry.pushHost;

@@ -3,7 +3,7 @@ import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, PRIVATE_SOURCE_RANGES } from "homelab-lib";
 import { PlatformCtx } from "../context";
-import { ForwardAuthSpec, CrowdsecPluginSpec } from "../traefik";
+import { ForwardAuthSpec } from "../traefik";
 
 export interface VpsServerConfig {
   relayAddress: pulumi.Input<string>;
@@ -14,7 +14,6 @@ export interface NetbirdServerArgs {
   storageClassName: string;
   traefikIp: string;
   forwardAuthSpec: ForwardAuthSpec;
-  crowdsecPluginSpec: CrowdsecPluginSpec;
   vps?: VpsServerConfig;
   secretStoreName?: pulumi.Input<string>;
 }
@@ -29,7 +28,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       providers: { kubernetes: ctx.k8sProvider },
     });
 
-    const { storageClassName, vps, traefikIp, forwardAuthSpec, crowdsecPluginSpec, secretStoreName } = args;
+    const { storageClassName, vps, traefikIp, forwardAuthSpec, secretStoreName } = args;
     const config = new pulumi.Config();
     const domain = `netbird.${DOMAIN}`;
 
@@ -413,17 +412,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
     // HTTP paths (api, oauth2, relay, ws-proxy) use standard HTTP,
     // dashboard catches everything else at lowest priority.
 
-    const crowdsecMiddleware = new k8s.apiextensions.CustomResource(
-      "netbird-crowdsec-middleware",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "crowdsec-bouncer", namespace: this.namespace.metadata.name },
-        spec: { plugin: { "crowdsec-bouncer": crowdsecPluginSpec } },
-      },
-      { parent: this },
-    );
-
     // Clients behind one NAT share a source IP, so the limit is generous.
     const oauthRateLimitMiddleware = new k8s.apiextensions.CustomResource(
       "netbird-oauth-ratelimit-middleware",
@@ -452,7 +440,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
               services: [
                 { name: serverSvc.metadata.name, port: 80, scheme: "h2c" },
               ],
-              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/management.ManagementService/\`)`,
@@ -460,13 +447,12 @@ export class NetbirdServer extends pulumi.ComponentResource {
               services: [
                 { name: serverSvc.metadata.name, port: 80, scheme: "h2c" },
               ],
-              middlewares: [{ name: "crowdsec-bouncer" }],
             },
           ],
           tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
-      { parent: this, dependsOn: [crowdsecMiddleware] },
+      { parent: this },
     );
 
     // Traefik IngressRoute - server HTTP (api, oauth2, relay, websocket)
@@ -483,31 +469,28 @@ export class NetbirdServer extends pulumi.ComponentResource {
               match: `Host(\`${domain}\`) && PathPrefix(\`/api\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/oauth2\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }, { name: "oauth-ratelimit" }],
+              middlewares: [{ name: "oauth-ratelimit" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/relay\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/ws-proxy/\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }],
             },
           ],
           tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
-      { parent: this, dependsOn: [crowdsecMiddleware, oauthRateLimitMiddleware] },
+      { parent: this, dependsOn: [oauthRateLimitMiddleware] },
     );
 
     // Dashboard moves to traefik-internal (mesh-only, no LAN path — same

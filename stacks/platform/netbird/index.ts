@@ -8,7 +8,7 @@ import { NetbirdServer } from "./server";
 import { NetbirdRouter } from "./router";
 import { VpsTunnel } from "./wg-peer";
 import { configureNetbird } from "./config";
-import { ForwardAuthSpec, CrowdsecPluginSpec } from "../traefik";
+import { ForwardAuthSpec } from "../traefik";
 
 interface NetbirdArgs {
   ctx: PlatformCtx;
@@ -18,7 +18,6 @@ interface NetbirdArgs {
   traefikInternalIp: pulumi.Input<string>;
   otlpGatewayHost: pulumi.Input<string>;
   forwardAuthSpec: ForwardAuthSpec;
-  crowdsecPluginSpec: CrowdsecPluginSpec;
   netbirdOidcClientId: pulumi.Input<string>;
   netbirdOidcClientSecret: pulumi.Input<string>;
   secretStoreName: pulumi.Input<string>;
@@ -34,14 +33,14 @@ interface NetbirdArgs {
 // On a fresh deploy the server must be running before the NetBird
 // API provider can create setup keys and network routes.
 export function setupNetbird(args: NetbirdArgs) {
-  const { ctx, storageClassName, traefikIp, traefikPublicIp, traefikInternalIp, forwardAuthSpec, crowdsecPluginSpec, vps, netbirdOidcClientId, netbirdOidcClientSecret, secretStoreName } = args;
+  const { ctx, storageClassName, traefikIp, traefikPublicIp, traefikInternalIp, forwardAuthSpec, vps, netbirdOidcClientId, netbirdOidcClientSecret, secretStoreName } = args;
   const config = new pulumi.Config();
 
   const server = new NetbirdServer(ctx, {
     storageClassName,
     traefikIp,
     forwardAuthSpec,
-    crowdsecPluginSpec,
+   
     secretStoreName,
     vps: vps
       ? {

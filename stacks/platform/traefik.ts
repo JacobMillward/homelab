@@ -12,6 +12,8 @@ const ROUTED_NAMESPACES = [
   JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE,
 ];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
+// Runs on every request to the public entry points, so a new public route needs no wiring of its own.
+const CROWDSEC_ENTRY_MIDDLEWARE = "traefik-crowdsec-bouncer@kubernetescrd";
 
 export interface TraefikArgs {
   crowdsecBouncerApiKey: pulumi.Input<string>;
@@ -154,7 +156,7 @@ export class Traefik extends pulumi.ComponentResource {
               exposedPort: 443,
               protocol: "TCP",
               proxyProtocol: { trustedIPs: [POD_CIDR] },
-              http: { tls: { enabled: true } },
+              http: { tls: { enabled: true }, middlewares: [CROWDSEC_ENTRY_MIDDLEWARE] },
             },
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
@@ -162,7 +164,7 @@ export class Traefik extends pulumi.ComponentResource {
               expose: { default: false },
               exposedPort: 443,
               protocol: "TCP",
-              http: { tls: { enabled: true } },
+              http: { tls: { enabled: true }, middlewares: [CROWDSEC_ENTRY_MIDDLEWARE] },
             },
           },
         },
@@ -240,15 +242,15 @@ export class Traefik extends pulumi.ComponentResource {
       crowdsecLapiScheme: "http",
     };
 
-    const autheliaCrowdsecMiddleware = new k8s.apiextensions.CustomResource(
-      "authelia-crowdsec-middleware",
+    new k8s.apiextensions.CustomResource(
+      "crowdsec-middleware",
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "Middleware",
-        metadata: { name: "crowdsec-bouncer", namespace: "authelia" },
+        metadata: { name: "crowdsec-bouncer", namespace: ns.metadata.name },
         spec: { plugin: { "crowdsec-bouncer": this.crowdsecPluginSpec } },
       },
-      { parent: this },
+      { parent: this, dependsOn: [release] },
     );
 
     const autheliaRateLimitMiddleware = new k8s.apiextensions.CustomResource(
@@ -275,13 +277,13 @@ export class Traefik extends pulumi.ComponentResource {
               match: `Host(\`auth.${DOMAIN}\`)`,
               kind: "Rule",
               services: [{ name: "idp-authelia", namespace: "authelia", port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }, { name: "ratelimit" }],
+              middlewares: [{ name: "ratelimit" }],
             },
           ],
           tls: {},
         },
       },
-      { parent: this, dependsOn: [autheliaCrowdsecMiddleware, autheliaRateLimitMiddleware] },
+      { parent: this, dependsOn: [autheliaRateLimitMiddleware] },
     );
 
     const cloudflareProvider = new cloudflare.Provider(
