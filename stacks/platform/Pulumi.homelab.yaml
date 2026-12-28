@@ -1,7 +1,7 @@
 config:
   homelab-platform:talosStackRef: organization/homelab-talos/homelab
   homelab-platform:metallbAddresses: 192.168.100.20-192.168.100.49
-  homelab-platform:netbirdStunIp: 192.168.100.20
+  homelab-platform:netbirdStunIp: 192.168.100.21
   homelab-platform:netbirdPat:
     secure: v1:HvM8xgL34rGlPd8D:K68f+7CllIN3kj/e5OKlcSvbhkXXxx+Bcmtb91erYXooDPBEAKM9hBmBrC8ipjV/+ZW+FZx3elk=
   onepassword:account: my.1password.com

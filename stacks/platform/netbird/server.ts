@@ -171,11 +171,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
     new k8s.core.v1.Service(
       "netbird-stun",
       {
-        metadata: {
-          name: "netbird-stun",
-          namespace: this.namespace.metadata.name,
-          annotations: { "metallb.io/allow-shared-ip": "traefik" },
-        },
+        metadata: { name: "netbird-stun", namespace: this.namespace.metadata.name },
         spec: {
           type: "LoadBalancer",
           loadBalancerIP: config.require("netbirdStunIp"),
