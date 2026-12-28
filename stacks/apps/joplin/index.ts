@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import {
-  dockerImage, DOMAIN, JOPLIN_NAMESPACE, serviceNameAnnotation, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL,
+  dockerImage, DOMAIN, JOPLIN_NAMESPACE, serviceNameAnnotation, ciliumPolicyArgs, fromTraefik,
 } from "homelab-lib";
 import { AppCtx } from "../app";
 
@@ -21,7 +21,7 @@ export class Joplin extends pulumi.ComponentResource {
 
     const ns = new k8s.core.v1.Namespace(
       "joplin",
-      { metadata: { name: JOPLIN_NAMESPACE, labels: { [EXPOSURE_LABEL]: "public-facing" } } },
+      { metadata: { name: JOPLIN_NAMESPACE } },
       { ...childOpts },
     );
     new k8s.apiextensions.CustomResource(
