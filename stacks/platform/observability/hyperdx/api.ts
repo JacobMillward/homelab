@@ -97,17 +97,6 @@ GROUP BY ts, certificate`,
     interval: "1h",
   },
   {
-    id: "relay-certificate-expiry",
-    title: "The NetBird relay certificate expires within 14 days",
-    note: "Its daily renewal on the VPS is failing, and the VPS cannot be logged into. Check the Cloudflare token it renews with is still valid, then apply the VPS stack. Rebuilding the VPS issues a new certificate, with a few minutes of outage.",
-    sql: `SELECT $__timeInterval(TimeUnix) AS ts, greatest(0, ${14 * DAY} - min(Value)) AS seconds_short
-FROM ${gauge}
-WHERE MetricName = 'tlscheck.time_left' AND $__timeFilter(TimeUnix)
-GROUP BY ts`,
-    threshold: 1,
-    interval: "1h",
-  },
-  {
     id: "database-down",
     title: "Database down: {{group}}",
     note: "Apps that use it will fail. Open Logs in HyperDX and search for the database name to see why. If a storage alert fired recently, a full disk is the likely cause.",
@@ -116,18 +105,6 @@ FROM ${gauge}
 WHERE MetricName = 'cnpg_collector_up' AND $__timeFilter(TimeUnix)
 GROUP BY ts, database`,
     threshold: 1,
-    interval: "5m",
-  },
-  {
-    // Healthy is under 3 minutes with a 25 second keepalive.
-    id: "vpn-tunnel",
-    title: "The VPS tunnel has been silent for {{value}} seconds",
-    note: "Home and the VPS cannot talk, so public sites and pushing code are unreachable. First check the home internet is up. If it is, check the VPS is running in the Hetzner console.",
-    sql: `SELECT $__timeInterval(TimeUnix) AS ts, round(max(Value)) AS age_seconds
-FROM ${gauge}
-WHERE MetricName = 'wg_latest_handshake_age_seconds' AND $__timeFilter(TimeUnix)
-GROUP BY ts`,
-    threshold: 180,
     interval: "5m",
   },
 ];

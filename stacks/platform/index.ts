@@ -96,8 +96,7 @@ const authelia = new Authelia(ctx, {
   publicDns: traefik.publicDns,
 });
 
-// Adopted from the retired VPS stack.
-createPublicDnsRecord(traefik, "netbird", traefik.publicDns, "536edd10b3d4b6fdb3f23a81f4c04a30/b7319961d01eb851a488791eec74f925");
+createPublicDnsRecord(traefik, "netbird", traefik.publicDns);
 
 const netbird = setupNetbird({
   ctx,

@@ -1,13 +1,13 @@
 # Homelab
 
-Configuration for my homelab. Cluster nodes run [Talos Linux](https://www.talos.dev/), a Hetzner VPS running [Flatcar](https://www.flatcar.org/) is the public edge, and [Pulumi](https://www.pulumi.com/) (TypeScript) manages both.
+Configuration for my homelab. Cluster nodes run [Talos Linux](https://www.talos.dev/) and [Pulumi](https://www.pulumi.com/) (TypeScript) manages them.
 
 ## Structure
 
 ```
 stacks/
   talos/       Cluster bootstrap and lifecycle (Talos and Kubernetes upgrades)
-  vps/         Hetzner edge VPS: public tunnel, NetBird relay and STUN
+  vps/         Retired Hetzner edge VPS, kept only until it is destroyed
   platform/    Cluster services: storage, ingress, auth, NetBird, Forgejo, registry
   apps/        User applications
 lib/           Shared constants, types and version pins
@@ -18,7 +18,7 @@ scripts/       Helpers for the Justfile and CI
 
 ## Observability
 
-ClickStack (HyperDX), OpenTelemetry collectors on the node and the VPS, and ntfy for alerts. See [docs/observability.md](docs/observability.md).
+ClickStack (HyperDX), OpenTelemetry collectors on the node, and ntfy for alerts. See [docs/observability.md](docs/observability.md).
 
 ## Network
 
@@ -26,50 +26,46 @@ ClickStack (HyperDX), OpenTelemetry collectors on the node and the VPS, and ntfy
 graph TB
     subgraph Internet
         users["Browsers, git clients,<br/>NetBird peers"]
-        dns["Cloudflare DNS<br/>public hostnames<br/>A + AAAA"]
+        dns["Cloudflare DNS<br/>public hostnames<br/>A (IPv4 only)"]
     end
 
-    subgraph VPS ["Hetzner VPS 'edge-vps' (Flatcar + Ignition)"]
-        haproxy["HAProxy :443 + :22<br/>TCP passthrough"]
-        relay["NetBird relay + STUN<br/>TCP :33443 (own TLS)<br/>UDP :3478"]
-        wg_vps["WireGuard<br/>10.99.0.1/24<br/>UDP :51820"]
-    end
+    gw["Home gateway<br/>WAN forwards:<br/>TCP :443, UDP :3478"]
 
     subgraph K8s ["Talos cluster"]
-        wg_home["wg-home-peer<br/>WireGuard 10.99.0.2/24<br/>iptables DNAT :443, :22"]
-
         subgraph ingress ["Traefik"]
-            traefik["websecure<br/>LB 192.168.100.20<br/>PROXY protocol from pod CIDR"]
+            traefik["direct entry point<br/>LB 192.168.100.23<br/>CrowdSec bouncer"]
+            lan["websecure<br/>LB 192.168.100.20<br/>LAN clients"]
             internal["traefik-internal<br/>ClusterIP :443"]
         end
 
+        stun["netbird-stun<br/>LB 192.168.100.21<br/>UDP :3478"]
         authelia["Authelia<br/>auth.millward-yuan.net"]
         forgejo["Forgejo<br/>git.millward-yuan.net"]
-        nb_server["netbird-server<br/>netbird.millward-yuan.net"]
+        nb_server["netbird-server<br/>netbird.millward-yuan.net<br/>management, signal, relay, STUN"]
         router["netbird-router<br/>advertises 10.96.0.0/12"]
         mesh_apps["Mesh-only apps<br/>*.internal.millward-yuan.net"]
     end
 
     %% Public path
-    users -- "HTTPS, git SSH" --> dns
-    dns --> haproxy
-    haproxy -- "send-proxy on :443" --> wg_vps
-    wg_vps -- "WireGuard<br/>UDP :51820" --- wg_home
-    wg_home -- "DNAT :443 to<br/>Traefik ClusterIP" --> traefik
-    wg_home -- "DNAT :22 to<br/>SSH LoadBalancer IP" --> forgejo
+    users -- "HTTPS" --> dns
+    dns --> gw
+    gw -- "TCP :443" --> traefik
+    gw -- "UDP :3478" --> stun
+    stun --> nb_server
     traefik --> authelia
     traefik --> forgejo
     traefik --> nb_server
+    lan --> authelia
+    lan --> forgejo
 
     %% Mesh path
-    users -. "relay, STUN" .-> relay
     users -. "WireGuard mesh" .-> router
     router -- "cluster-internal" --> nb_server
     router -. "routes 10.96.0.0/12" .-> internal
     internal --> mesh_apps
 ```
 
-**Public traffic** reaches home Traefik through the VPS. Cloudflare points each public hostname at the VPS Primary IP. HAProxy binds :443 in TCP mode and forwards the raw stream over the WireGuard tunnel with the PROXY protocol, so home Traefik terminates the TLS. The `wg-home-peer` pod DNATs :443 to Traefik's ClusterIP. Traefik trusts the PROXY protocol header only from the pod CIDR (10.244.0.0/16), which is the tunnel pod's source address after masquerading.
+**Public traffic** comes straight to the home IP. Cloudflare points each public hostname at it, and the gateway forwards TCP 443 to the `direct` Traefik entry point. That entry point has its own LoadBalancer with a Local traffic policy, so Traefik and CrowdSec see the real client address. The gateway answers the public names with LAN addresses inside the house. Only routes that list the `direct` entry point answer there; mesh-only routes never do.
 
 **Forgejo** serves git over HTTPS only. SSH is disabled, so there is no SSH port, host key or SSH CrowdSec path.
 
@@ -83,7 +79,6 @@ graph TB
 - [pnpm](https://pnpm.io/)
 - [talosctl](https://www.talos.dev/latest/talos-guides/install/talosctl/)
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
-- [wireguard-tools](https://www.wireguard.com/install/) (`wg`): the VPS stack generates its WireGuard keypairs locally
 - [buildah](https://buildah.io/): only when `just images` finds an image to build
 
 ## Getting started
@@ -111,8 +106,6 @@ just init       # Initialise Pulumi stacks (run once)
 - `just flatcar-versions`: Show the latest Flatcar release on each channel
 
 `just up` runs `just images` first whenever it deploys platform. The registry is mesh-only, so this needs a NetBird connection. Without one, `just images` fails and `just up` carries on with a warning.
-
-Recipes for rare operational fixes live in `runbook.justfile`. List them with `just --justfile runbook.justfile`.
 
 ## Adding a node
 
