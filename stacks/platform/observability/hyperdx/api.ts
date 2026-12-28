@@ -8,6 +8,7 @@ export interface AlertDef {
 }
 
 const gauge = "default.otel_metrics_gauge";
+const sum = "default.otel_metrics_sum";
 const DAY = 86400;
 
 // Every query is 0 when healthy: HyperDX reads an empty window as 0, and an alert fires at >= threshold.
@@ -95,6 +96,24 @@ WHERE MetricName = 'certmanager_certificate_expiration_timestamp_seconds' AND $_
 GROUP BY ts, certificate`,
     threshold: 1,
     interval: "1h",
+  },
+  {
+    id: "network-policy-denied",
+    title: "Network policy blocked {{group}} ({{value}} packets in the last 5 minutes)",
+    note: "One app was stopped from talking to another. If an app just changed, its network rule is missing a port or peer. Open Logs in HyperDX and search for the app's namespace to see what fails, then fix the rule in network-policies.ts.",
+    sql: `SELECT ts, route, sum(d) AS denied
+FROM (
+  SELECT $__timeInterval(TimeUnix) AS ts,
+    concat(Attributes['source'], ' to ', Attributes['destination']) AS route,
+    max(Value) - min(Value) AS d
+  FROM ${sum}
+  WHERE MetricName = 'hubble_drop_total' AND Attributes['reason'] = 'POLICY_DENIED'
+    AND Attributes['source'] != '' AND Attributes['destination'] != '' AND $__timeFilter(TimeUnix)
+  GROUP BY ts, route, ResourceAttributes['k8s.pod.name']
+)
+GROUP BY ts, route`,
+    threshold: 1,
+    interval: "5m",
   },
   {
     id: "database-down",
