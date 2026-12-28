@@ -252,11 +252,19 @@ export class Traefik extends pulumi.ComponentResource {
         spec: {
           entryPoints: entryPointsFor("public"),
           routes: [
+            // Only credential endpoints are limited: the login page loads dozens of files at once.
+            {
+              match: `Host(\`auth.${DOMAIN}\`) && PathRegexp(\`^/api/(firstfactor|secondfactor|reset-password)\`)`,
+              kind: "Rule",
+              priority: 100,
+              services: [{ name: "idp-authelia", namespace: "authelia", port: 80 }],
+              middlewares: [{ name: "ratelimit" }],
+            },
             {
               match: `Host(\`auth.${DOMAIN}\`)`,
               kind: "Rule",
+              priority: 10,
               services: [{ name: "idp-authelia", namespace: "authelia", port: 80 }],
-              middlewares: [{ name: "ratelimit" }],
             },
           ],
           tls: {},
