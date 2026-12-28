@@ -98,6 +98,22 @@ GROUP BY ts, certificate`,
     interval: "1h",
   },
   {
+    id: "pod-not-ready",
+    title: "Not ready for 15 minutes: {{group}}",
+    note: "This container is running but never became ready, or is crash-looping slowly. Open Logs in HyperDX and search for its name to see why. If it began right after an update, revert that update in Git.",
+    sql: `SELECT $__timeInterval(TimeUnix) AS ts,
+  concat(ResourceAttributes['k8s.namespace.name'], '/', ResourceAttributes['k8s.pod.name']) AS pod,
+  1 - max(Value) AS unready
+FROM ${gauge}
+WHERE MetricName = 'k8s.container.ready' AND $__timeFilter(TimeUnix)
+  AND ResourceAttributes['k8s.pod.name'] NOT IN (
+    SELECT ResourceAttributes['k8s.pod.name'] FROM ${gauge}
+    WHERE MetricName = 'k8s.pod.phase' AND Value >= 3 AND $__timeFilter(TimeUnix))
+GROUP BY ts, pod, ResourceAttributes['k8s.container.name']`,
+    threshold: 1,
+    interval: "15m",
+  },
+  {
     id: "network-policy-denied",
     title: "Network policy blocked {{group}} ({{value}} packets in the last 5 minutes)",
     note: "One app was stopped from talking to another. If an app just changed, its network rule is missing a port or peer. Open Logs in HyperDX and search for the app's namespace to see what fails, then fix the rule in network-policies.ts.",
