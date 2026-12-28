@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, ciliumPolicyArgs, fromTraefik } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { PublicDnsSpec, createPublicDnsRecord } from "./traefik";
 import { buildNtfyServerConfig } from "./ntfy-config";
@@ -31,7 +31,7 @@ export class Ntfy extends pulumi.ComponentResource {
 
     const namespace = new k8s.core.v1.Namespace(
       "ntfy",
-      { metadata: { name: "ntfy", labels: { [EXPOSURE_LABEL]: "public-facing" } } },
+      { metadata: { name: "ntfy" } },
       childOpts,
     );
     const ns = namespace.metadata.name;

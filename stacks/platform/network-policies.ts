@@ -9,9 +9,7 @@ import {
   fromTraefik,
   helmRepoHosts,
   clusterwidePolicies,
-  EXPOSURE_LABEL,
   KUBE_API_LABEL,
-  Exposure,
   KubeApiAccess,
   ScrapeTarget,
   DOMAIN,
@@ -57,10 +55,10 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     });
     const opts = { parent: this };
 
-    const exposure = (ns: string, e: Exposure, kubeApi?: KubeApiAccess) =>
+    const kubeApi = (ns: string, access: KubeApiAccess) =>
       new k8s.core.v1.NamespacePatch(
         `exposure-${ns}`,
-        { metadata: { name: ns, labels: { [EXPOSURE_LABEL]: e, ...(kubeApi && { [KUBE_API_LABEL]: kubeApi }) } } },
+        { metadata: { name: ns, labels: { [KUBE_API_LABEL]: access } } },
         opts,
       );
     const shared = clusterwidePolicies({ exempt: EXEMPT, scrape: SCRAPE }).map(
@@ -75,10 +73,10 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       );
 
     // These namespaces need only the shared rules, so they have no policy of their own.
-    exposure("metallb-system", "infra", "webhook");
-    exposure("kubelet-serving-cert-approver", "infra", "client");
+    kubeApi("metallb-system", "webhook");
+    kubeApi("kubelet-serving-cert-approver", "client");
 
-    exposure("cert-manager", "infra", "webhook");
+    kubeApi("cert-manager", "webhook");
     policy("cert-manager", "default", {
       ingressFrom: [{}],
       egressTo: [{}],
@@ -86,12 +84,12 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressFqdns: [{ hosts: ["acme-v02.api.letsencrypt.org", "api.cloudflare.com"], ports: [{ port: 443 }] }],
     });
 
-    exposure("cnpg-system", "infra", "webhook");
+    kubeApi("cnpg-system", "webhook");
     policy("cnpg-system", "default", {
       egressTo: [{ ...CNPG_INSTANCES, ports: [{ port: 5432 }, { port: 8000 }] }],
     });
 
-    exposure("traefik", "public-facing", "client");
+    kubeApi("traefik", "client");
     policy("traefik", "default", {
       ingressEntities: [{ entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8445 }] }],
       // Traefik downloads the CrowdSec plugin at start.
@@ -103,14 +101,13 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ],
     });
 
-    exposure("crowdsec", "infra", "client");
+    kubeApi("crowdsec", "client");
     policy("crowdsec", "default", {
       ingressFrom: [{}, fromTraefik(8080)],
       egressTo: [{}],
       egressFqdns: [{ hosts: ["*.crowdsec.net", "raw.githubusercontent.com", "release-assets.githubusercontent.com"], ports: [{ port: 443 }] }],
     });
 
-    exposure("forgejo", "public-facing");
     policy("forgejo", "app", {
       selector: { matchLabels: { app: "forgejo" } },
       ingressFrom: [
@@ -139,10 +136,10 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ingressFrom: [
         { pods: { app: "forgejo" }, ports: [{ port: 5432 }] },
         { pods: { app: "forgejo-bootstrap" }, ports: [{ port: 5432 }] },
-        { pods: { "cnpg.io/cluster": "forgejo-pg" } },
-        { namespace: "cnpg-system" },
+        { pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] },
+        { namespace: "cnpg-system", ports: [{ port: 5432 }, { port: 8000 }] },
       ],
-      egressTo: [{ pods: { "cnpg.io/cluster": "forgejo-pg" } }],
+      egressTo: [{ pods: { "cnpg.io/cluster": "forgejo-pg" }, ports: [{ port: 5432 }] }],
     });
     // Hosts the Renovate, typecheck and image jobs reached in a traced run, plus the Helm repos Renovate polls.
     const runnerHosts = [
@@ -165,7 +162,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       });
     }
 
-    exposure("netbird", "public-facing");
     policy("netbird", "server", {
       selector: { matchLabels: { app: "netbird-server" } },
       ingressEntities: [{ entities: ["world"], ports: [{ port: 3478, protocol: "UDP" }] }],
@@ -191,6 +187,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ],
       egressCidrs: ["9.9.9.9/32", "149.112.112.112/32"].map((cidr) => ({
         cidr,
+        dns: true,
         ports: [{ port: 53, protocol: "UDP" as const }, { port: 53 }],
       })),
       egressEntities: [
@@ -200,7 +197,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ],
     });
 
-    exposure("observability", "infra", "client");
+    kubeApi("observability", "client");
     policy("observability", "default", {
       ingressFrom: [
         {},
@@ -212,7 +209,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressTo: [{}, { namespace: "ntfy", ports: [{ port: 8080 }] }],
     });
 
-    exposure("otel-agent", "infra", "client");
+    kubeApi("otel-agent", "client");
     // Scrape rules live in the cluster-wide policy. Longhorn is exempt from it, so it is listed here.
     policy("otel-agent", "default", {
       ingressEntities: [{ entities: ["cluster"], ports: [{ port: 4317 }, { port: 4318 }] }],
@@ -223,26 +220,36 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressEntities: [{ entities: ["host", "remote-node"], ports: [{ port: 10250 }] }],
     });
 
-    exposure("external-secrets", "infra", "webhook");
+    kubeApi("external-secrets", "webhook");
     policy("external-secrets", "default", {
       ingressFrom: [{}],
       egressTo: [{}, { namespace: "onepassword-connect", ports: [{ port: 8080 }] }],
     });
 
-    exposure("onepassword-connect", "infra");
     policy("onepassword-connect", "default", {
       ingressFrom: [{ namespace: "external-secrets", ports: [{ port: 8080 }] }, {}],
       egressTo: [{}],
       egressFqdns: [{ hosts: ["*.1password.com", "*.1passwordservices.com"], ports: [{ port: 443 }] }],
     });
 
-    exposure("pulumi-operator", "infra", "webhook");
-    policy("pulumi-operator", "default", {
-      ingressFrom: [{}],
-      egressTo: [{}, { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }] }],
+    kubeApi("pulumi-operator", "webhook");
+    const PKO_MANAGER = { "app.kubernetes.io/name": "pulumi-kubernetes-operator" };
+    const PKO_WORKSPACE = { "auto.pulumi.com/component": "workspace" };
+    policy("pulumi-operator", "manager", {
+      selector: { matchLabels: PKO_MANAGER },
+      ingressFrom: [{ pods: PKO_WORKSPACE, ports: [{ port: 9090 }] }],
+      egressTo: [{ pods: PKO_WORKSPACE, ports: [{ port: 50051 }] }],
+    });
+    policy("pulumi-operator", "workspace", {
+      selector: { matchLabels: PKO_WORKSPACE },
+      ingressFrom: [{ pods: PKO_MANAGER, ports: [{ port: 50051 }] }],
+      egressTo: [
+        { pods: PKO_MANAGER, ports: [{ port: 9090 }] },
+        { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }] },
+      ],
       egressCidrs: [{ cidr: NAS, ports: [{ port: 3900 }] }],
       egressFqdns: [{
-        hosts: [...GITHUB, `git.${DOMAIN}`, "registry.opentofu.org", "registry.terraform.io", "api.cloudflare.com", "api.github.com", "codeload.github.com", "ghcr.io", "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
+        hosts: [...GITHUB, `git.${DOMAIN}`, `netbird.${DOMAIN}`, "registry.opentofu.org", "registry.terraform.io", "api.cloudflare.com", "api.github.com", "codeload.github.com", "ghcr.io", "get.pulumi.com", "api.pulumi.com", "registry.npmjs.org", "*.1password.com", ...helmRepoHosts()],
         ports: [{ port: 443 }],
       }],
     });

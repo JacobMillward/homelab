@@ -1,7 +1,5 @@
 import * as pulumi from "@pulumi/pulumi";
 
-export type Exposure = "public-facing" | "internal" | "infra";
-export const EXPOSURE_LABEL = "exposure";
 
 type Selector = Record<string, string>;
 
@@ -29,6 +27,8 @@ export interface FqdnRule {
 export interface CidrRule {
   cidr: string;
   ports: Port[];
+  /** Inspect DNS sent to this resolver, so FQDN rules learn the answers. */
+  dns?: boolean;
 }
 
 export interface EntityRule {
@@ -92,7 +92,10 @@ export function ciliumPolicy(a: PolicyArgs) {
       toFQDNs: r.hosts.map((h) => (h.includes("*") ? { matchPattern: h } : { matchName: h })),
       toPorts: toPorts(r),
     })),
-    ...(a.egressCidrs ?? []).map((r) => ({ toCIDR: [r.cidr], toPorts: toPorts(r) })),
+    ...(a.egressCidrs ?? []).map((r) => ({
+      toCIDR: [r.cidr],
+      toPorts: r.dns ? [{ ...toPorts(r)![0], rules: { dns: [{ matchPattern: "*" }] } }] : toPorts(r),
+    })),
     ...(a.egressEntities ?? []).map((r) => ({ toEntities: r.entities, toPorts: toPorts(r) })),
   ];
   return {

@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, PRIVATE_SOURCE_RANGES, ciliumPolicyArgs, fromTraefik, EXPOSURE_LABEL } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, PRIVATE_SOURCE_RANGES, ciliumPolicyArgs, fromTraefik } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 export interface RegistryArgs {
@@ -26,7 +26,7 @@ export class Registry extends pulumi.ComponentResource {
 
     this.namespace = new k8s.core.v1.Namespace(
       "registry",
-      { metadata: { name: "registry", labels: { [EXPOSURE_LABEL]: "internal" } } },
+      { metadata: { name: "registry" } },
       childOpts,
     );
     new k8s.apiextensions.CustomResource(
