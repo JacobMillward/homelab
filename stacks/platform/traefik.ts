@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
+import { POD_CIDR, helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -156,6 +156,14 @@ export class Traefik extends pulumi.ComponentResource {
               proxyProtocol: { trustedIPs: [POD_CIDR] },
               http: { tls: { enabled: true } },
             },
+            // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
+            direct: {
+              port: 8445,
+              expose: { default: false },
+              exposedPort: 443,
+              protocol: "TCP",
+              http: { tls: { enabled: true } },
+            },
           },
         },
       },
@@ -243,6 +251,17 @@ export class Traefik extends pulumi.ComponentResource {
       { parent: this },
     );
 
+    const autheliaRateLimitMiddleware = new k8s.apiextensions.CustomResource(
+      "authelia-ratelimit-middleware",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "Middleware",
+        metadata: { name: "ratelimit", namespace: "authelia" },
+        spec: { rateLimit: { average: 10, period: "1s", burst: 20 } },
+      },
+      { parent: this },
+    );
+
     new k8s.apiextensions.CustomResource(
       "authelia-ingress",
       {
@@ -256,13 +275,13 @@ export class Traefik extends pulumi.ComponentResource {
               match: `Host(\`auth.${DOMAIN}\`)`,
               kind: "Rule",
               services: [{ name: "idp-authelia", namespace: "authelia", port: 80 }],
-              middlewares: [{ name: "crowdsec-bouncer" }],
+              middlewares: [{ name: "crowdsec-bouncer" }, { name: "ratelimit" }],
             },
           ],
           tls: {},
         },
       },
-      { parent: this, dependsOn: [autheliaCrowdsecMiddleware] },
+      { parent: this, dependsOn: [autheliaCrowdsecMiddleware, autheliaRateLimitMiddleware] },
     );
 
     const cloudflareProvider = new cloudflare.Provider(
@@ -327,6 +346,22 @@ export class Traefik extends pulumi.ComponentResource {
     );
 
     this.publicIp = publicSvc.spec.clusterIP;
+
+    // Target of the WAN port forward. Local keeps the real client IP for CrowdSec.
+    new k8s.core.v1.Service(
+      "traefik-direct",
+      {
+        metadata: { name: "traefik-direct", namespace: ns.metadata.name },
+        spec: {
+          type: "LoadBalancer",
+          loadBalancerIP: TRAEFIK_PUBLIC_IP,
+          externalTrafficPolicy: "Local",
+          selector: helmSvc.spec.selector,
+          ports: [{ name: "direct", port: 443, targetPort: 8445 }],
+        },
+      },
+      { parent: this, dependsOn: [release] },
+    );
   }
 }
 

@@ -125,6 +125,7 @@ const netbird = setupNetbird({
   traefikInternalIp: traefik.internalIp,
   otlpGatewayHost: observability.gatewayHost,
   forwardAuthSpec: traefik.forwardAuthSpec,
+  crowdsecPluginSpec: traefik.crowdsecPluginSpec,
   vps: vpsConfig,
   secretStoreName: eso.secretStoreName,
   netbirdOidcClientId: netbirdOidc.clientId,

@@ -1,9 +1,9 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, PRIVATE_SOURCE_RANGES } from "homelab-lib";
 import { PlatformCtx } from "../context";
-import { ForwardAuthSpec } from "../traefik";
+import { ForwardAuthSpec, CrowdsecPluginSpec } from "../traefik";
 
 export interface VpsServerConfig {
   relayAddress: pulumi.Input<string>;
@@ -14,6 +14,7 @@ export interface NetbirdServerArgs {
   storageClassName: string;
   traefikIp: string;
   forwardAuthSpec: ForwardAuthSpec;
+  crowdsecPluginSpec: CrowdsecPluginSpec;
   vps?: VpsServerConfig;
   secretStoreName?: pulumi.Input<string>;
 }
@@ -28,7 +29,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       providers: { kubernetes: ctx.k8sProvider },
     });
 
-    const { storageClassName, vps, traefikIp, forwardAuthSpec, secretStoreName } = args;
+    const { storageClassName, vps, traefikIp, forwardAuthSpec, crowdsecPluginSpec, secretStoreName } = args;
     const config = new pulumi.Config();
     const domain = `netbird.${DOMAIN}`;
 
@@ -247,26 +248,21 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // STUN needs direct UDP - bypass Traefik via LoadBalancer.
-    // Skipped when VPS provides STUN externally.
-    if (!vps) {
-      const stunIp = config.require("netbirdStunIp");
-      new k8s.core.v1.Service(
-        "netbird-stun",
-        {
-          metadata: { name: "netbird-stun", namespace: this.namespace.metadata.name },
-          spec: {
-            type: "LoadBalancer",
-            loadBalancerIP: stunIp,
-            selector: { app: "netbird-server" },
-            ports: [
-              { name: "stun", port: 3478, targetPort: 3478, protocol: "UDP" },
-            ],
-          },
+    // STUN needs direct UDP, so it bypasses Traefik. Local keeps the client's source address for the reflexive lookup.
+    new k8s.core.v1.Service(
+      "netbird-stun",
+      {
+        metadata: { name: "netbird-stun", namespace: this.namespace.metadata.name },
+        spec: {
+          type: "LoadBalancer",
+          loadBalancerIP: config.require("netbirdStunIp"),
+          externalTrafficPolicy: "Local",
+          selector: { app: "netbird-server" },
+          ports: [{ name: "stun", port: 3478, targetPort: 3478, protocol: "UDP" }],
         },
-        { parent: this },
-      );
-    }
+      },
+      { parent: this },
+    );
 
     // Dashboard
     new k8s.apps.v1.Deployment(
@@ -374,6 +370,17 @@ export class NetbirdServer extends pulumi.ComponentResource {
 
     // Local HTTP route for the Pulumi NetBird provider to reach the API
     // without depending on public DNS (which points to the VPS).
+    const localApiPrivateOnly = new k8s.apiextensions.CustomResource(
+      "netbird-local-api-private-only",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "Middleware",
+        metadata: { name: "private-only", namespace: this.namespace.metadata.name },
+        spec: { ipAllowList: { sourceRange: PRIVATE_SOURCE_RANGES } },
+      },
+      { parent: this },
+    );
+
     this.localApiRoute = new k8s.apiextensions.CustomResource(
       "netbird-local-api-route",
       {
@@ -387,22 +394,47 @@ export class NetbirdServer extends pulumi.ComponentResource {
               match: "PathPrefix(`/api`)",
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "private-only" }],
             },
             {
               match: "PathPrefix(`/oauth2`)",
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "private-only" }],
             },
           ],
         },
       },
-      { parent: this },
+      { parent: this, dependsOn: [localApiPrivateOnly] },
     );
 
     // Traefik routing - mirrors the official docker-compose Traefik labels from
     // infrastructure_files/getting-started.sh: gRPC paths use h2c scheme,
     // HTTP paths (api, oauth2, relay, ws-proxy) use standard HTTP,
     // dashboard catches everything else at lowest priority.
+
+    const crowdsecMiddleware = new k8s.apiextensions.CustomResource(
+      "netbird-crowdsec-middleware",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "Middleware",
+        metadata: { name: "crowdsec-bouncer", namespace: this.namespace.metadata.name },
+        spec: { plugin: { "crowdsec-bouncer": crowdsecPluginSpec } },
+      },
+      { parent: this },
+    );
+
+    // Clients behind one NAT share a source IP, so the limit is generous.
+    const oauthRateLimitMiddleware = new k8s.apiextensions.CustomResource(
+      "netbird-oauth-ratelimit-middleware",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "Middleware",
+        metadata: { name: "oauth-ratelimit", namespace: this.namespace.metadata.name },
+        spec: { rateLimit: { average: 10, period: "1s", burst: 20 } },
+      },
+      { parent: this },
+    );
 
     // gRPC (h2c backend for signal + management gRPC)
     new k8s.apiextensions.CustomResource(
@@ -420,6 +452,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
               services: [
                 { name: serverSvc.metadata.name, port: 80, scheme: "h2c" },
               ],
+              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/management.ManagementService/\`)`,
@@ -427,12 +460,13 @@ export class NetbirdServer extends pulumi.ComponentResource {
               services: [
                 { name: serverSvc.metadata.name, port: 80, scheme: "h2c" },
               ],
+              middlewares: [{ name: "crowdsec-bouncer" }],
             },
           ],
           tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
-      { parent: this },
+      { parent: this, dependsOn: [crowdsecMiddleware] },
     );
 
     // Traefik IngressRoute - server HTTP (api, oauth2, relay, websocket)
@@ -449,27 +483,31 @@ export class NetbirdServer extends pulumi.ComponentResource {
               match: `Host(\`${domain}\`) && PathPrefix(\`/api\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/oauth2\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "crowdsec-bouncer" }, { name: "oauth-ratelimit" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/relay\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "crowdsec-bouncer" }],
             },
             {
               match: `Host(\`${domain}\`) && PathPrefix(\`/ws-proxy/\`)`,
               kind: "Rule",
               services: [{ name: serverSvc.metadata.name, port: 80 }],
+              middlewares: [{ name: "crowdsec-bouncer" }],
             },
           ],
           tls: { secretName: "netbird-tls", options: { name: COMPAT_TLS_OPTION } },
         },
       },
-      { parent: this },
+      { parent: this, dependsOn: [crowdsecMiddleware, oauthRateLimitMiddleware] },
     );
 
     // Dashboard moves to traefik-internal (mesh-only, no LAN path — same

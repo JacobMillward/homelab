@@ -20,6 +20,7 @@ interface DnsRegistrarArgs {
   cloudflareApiToken: pulumi.Output<string>;
   vpsIp: pulumi.Output<string>;
   forwardAuthSpec: pulumi.Input<ForwardAuthSpec>;
+  crowdsecPluginSpec: pulumi.Input<unknown>;
 }
 
 export class DnsRegistrar {
@@ -31,6 +32,7 @@ export class DnsRegistrar {
   private traefikInternalIp: pulumi.Output<string>;
   private vpsIp: pulumi.Output<string>;
   private forwardAuthSpec: pulumi.Input<ForwardAuthSpec>;
+  private crowdsecPluginSpec: pulumi.Input<unknown>;
 
   constructor(args: DnsRegistrarArgs) {
     this.netbirdProvider = new netbird.Provider("netbird", {
@@ -48,6 +50,7 @@ export class DnsRegistrar {
     this.traefikInternalIp = args.traefikInternalIp;
     this.vpsIp = args.vpsIp;
     this.forwardAuthSpec = args.forwardAuthSpec;
+    this.crowdsecPluginSpec = args.crowdsecPluginSpec;
   }
 
   private registerInternal(name: string, ip: pulumi.Input<string>) {
@@ -115,6 +118,20 @@ export class DnsRegistrar {
       { parent: opts.parent },
     );
 
+    const isPublic = opts.visibility === "public";
+    const crowdsecMiddleware = isPublic
+      ? new k8s.apiextensions.CustomResource(
+          `${name}-crowdsec-middleware`,
+          {
+            apiVersion: "traefik.io/v1alpha1",
+            kind: "Middleware",
+            metadata: { name: "crowdsec-bouncer", namespace: opts.namespace },
+            spec: { plugin: { "crowdsec-bouncer": this.crowdsecPluginSpec } },
+          },
+          { parent: opts.parent },
+        )
+      : undefined;
+
     new k8s.apiextensions.CustomResource(
       `${name}-ingress`,
       {
@@ -128,13 +145,13 @@ export class DnsRegistrar {
               match: `Host(\`${opts.host}\`)`,
               kind: "Rule",
               services: [{ name: opts.serviceName, port: opts.servicePort }],
-              middlewares: [{ name: "authelia" }],
+              middlewares: [...(isPublic ? [{ name: "crowdsec-bouncer" }] : []), { name: "authelia" }],
             },
           ],
           tls: opts.androidCompat ? { options: { name: COMPAT_TLS_OPTION } } : {},
         },
       },
-      { parent: opts.parent, dependsOn: [autheliaMiddleware] },
+      { parent: opts.parent, dependsOn: crowdsecMiddleware ? [autheliaMiddleware, crowdsecMiddleware] : [autheliaMiddleware] },
     );
   }
 

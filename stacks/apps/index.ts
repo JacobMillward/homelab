@@ -40,6 +40,8 @@ const forwardAuthSpec = platformStack
       },
   );
 
+const crowdsecPluginSpec = platformStack.requireOutput("crowdsecPluginSpec");
+
 const dns = new DnsRegistrar({
   domain: DOMAIN,
   managementUrl: platformStack
@@ -53,6 +55,7 @@ const dns = new DnsRegistrar({
   cloudflareApiToken,
   vpsIp,
   forwardAuthSpec,
+  crowdsecPluginSpec,
 });
 
 const ctx: AppCtx = {
