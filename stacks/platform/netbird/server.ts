@@ -5,17 +5,10 @@ import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
-export interface VpsServerConfig {
-  relayAddress: pulumi.Input<string>;
-  stunAddress: pulumi.Input<string>;
-}
-
 export interface NetbirdServerArgs {
   storageClassName: string;
   traefikIp: string;
   forwardAuthSpec: ForwardAuthSpec;
-  vps?: VpsServerConfig;
-  secretStoreName?: pulumi.Input<string>;
 }
 
 export class NetbirdServer extends pulumi.ComponentResource {
@@ -28,7 +21,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       providers: { kubernetes: ctx.k8sProvider },
     });
 
-    const { storageClassName, vps, traefikIp, forwardAuthSpec, secretStoreName } = args;
+    const { storageClassName, traefikIp, forwardAuthSpec } = args;
     const config = new pulumi.Config();
     const domain = `netbird.${DOMAIN}`;
 
@@ -47,49 +40,16 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    let vpsSecretsExternalSecret: k8s.apiextensions.CustomResource | undefined;
-    if (vps && secretStoreName) {
-      vpsSecretsExternalSecret = new k8s.apiextensions.CustomResource(
-        "vps-secrets",
-        {
-          apiVersion: "external-secrets.io/v1",
-          kind: "ExternalSecret",
-          metadata: { name: "vps-secrets", namespace: this.namespace.metadata.name },
-          spec: {
-            secretStoreRef: { name: secretStoreName, kind: "ClusterSecretStore" },
-            target: { name: "vps-secrets" },
-            data: [
-              { secretKey: "relay-auth-secret", remoteRef: { key: "VPS Secrets", property: "Relay Auth Secret" } },
-              { secretKey: "home-wg-private-key", remoteRef: { key: "VPS Secrets", property: "Home Wg Private Key" } },
-              { secretKey: "home-wg-preshared-key", remoteRef: { key: "VPS Secrets", property: "Home Wg Preshared Key" } },
-            ],
-          },
-        },
-        { parent: this },
-      );
-    }
-
     const relayAuthSecret = new random.RandomPassword("netbird-relay-secret", {
       length: 32,
       special: false,
     }, { parent: this });
 
-    const relaySecretPlaceholder = "__RELAY_AUTH_SECRET__";
-    const effectiveRelaySecret = vps ? relaySecretPlaceholder : relayAuthSecret.result;
-
     const encryptionKey = new random.RandomBytes("netbird-encryption-key", {
       length: 32,
     }, { parent: this });
 
-    const configYaml = pulumi
-      .all([
-        effectiveRelaySecret,
-        encryptionKey.base64,
-        vps ? pulumi.output(vps.relayAddress) : pulumi.output(""),
-        vps ? pulumi.output(vps.stunAddress) : pulumi.output(""),
-      ])
-      .apply(([relaySecret, encKey, relayAddr, stunAddr]) => {
-        let yaml = `server:
+    const configYaml = encryptionKey.base64.apply((encKey) => `server:
   listenAddress: ":80"
   exposedAddress: "https://${domain}:443"
   stunPorts:
@@ -97,7 +57,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
   metricsPort: 9090
   logLevel: "info"
   logFile: "console"
-  authSecret: "${relaySecret}"
+  authSecret: "${relayAuthSecret.result}"
   dataDir: "/var/lib/netbird"
   auth:
     issuer: "https://${domain}/oauth2"
@@ -113,22 +73,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
   store:
     engine: "sqlite"
     encryptionKey: "${encKey}"
-`;
-
-        if (relayAddr && stunAddr) {
-          yaml += `  relays:
-    addresses:
-      - "${relayAddr}"
-    secret: "${relaySecret}"
-    credentialsTTL: "24h"
-  stuns:
-    - uri: "${stunAddr}"
-      proto: "udp"
-`;
-        }
-
-        return yaml;
-      });
+`);
 
     const configMap = new k8s.core.v1.ConfigMap(
       "netbird-config",
@@ -152,8 +97,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Combined NetBird server (management + signal + STUN + embedded Dex)
-    // Relay is disabled when VPS provides an external relay.
+    // Combined NetBird server (management + signal + relay + STUN + embedded Dex)
     this.serverDeployment = new k8s.apps.v1.Deployment(
       "netbird-server",
       {
@@ -176,14 +120,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
                 {
                   name: "netbird-server",
                   image: dockerImage("netbirdServer"),
-                  command: vps
-                    ? [
-                        "sh",
-                        "-c",
-                        `sed "s|${relaySecretPlaceholder}|$(cat /secrets/relay-auth-secret)|" /etc/netbird-template/config.yaml > /etc/netbird/config.yaml && exec /go/bin/netbird-server --config /etc/netbird/config.yaml`,
-                      ]
-                    : undefined,
-                  args: vps ? undefined : ["--config", "/etc/netbird/config.yaml"],
+                  args: ["--config", "/etc/netbird/config.yaml"],
                   ports: [
                     { name: "http", containerPort: 80 },
                     { name: "stun", containerPort: 3478, protocol: "UDP" },
@@ -201,38 +138,21 @@ export class NetbirdServer extends pulumi.ComponentResource {
                     initialDelaySeconds: 5,
                     periodSeconds: 10,
                   },
-                  volumeMounts: vps
-                    ? [
-                        { name: "config-template", mountPath: "/etc/netbird-template", readOnly: true },
-                        { name: "netbird-config-rendered", mountPath: "/etc/netbird" },
-                        { name: "relay-secret", mountPath: "/secrets", readOnly: true },
-                        { name: "data", mountPath: "/var/lib/netbird" },
-                      ]
-                    : [
-                        { name: "config-template", mountPath: "/etc/netbird", readOnly: true },
-                        { name: "data", mountPath: "/var/lib/netbird" },
-                      ],
+                  volumeMounts: [
+                    { name: "config-template", mountPath: "/etc/netbird", readOnly: true },
+                    { name: "data", mountPath: "/var/lib/netbird" },
+                  ],
                 },
               ],
-              volumes: vps
-                ? [
-                    { name: "config-template", configMap: { name: configMap.metadata.name } },
-                    { name: "netbird-config-rendered", emptyDir: {} },
-                    { name: "relay-secret", secret: { secretName: "vps-secrets" } },
-                    { name: "data", persistentVolumeClaim: { claimName: pvc.metadata.name } },
-                  ]
-                : [
-                    { name: "config-template", configMap: { name: configMap.metadata.name } },
-                    { name: "data", persistentVolumeClaim: { claimName: pvc.metadata.name } },
-                  ],
+              volumes: [
+                { name: "config-template", configMap: { name: configMap.metadata.name } },
+                { name: "data", persistentVolumeClaim: { claimName: pvc.metadata.name } },
+              ],
             },
           },
         },
       },
-      {
-        parent: this,
-        dependsOn: vpsSecretsExternalSecret ? [vpsSecretsExternalSecret] : [],
-      },
+      { parent: this },
     );
 
     const serverSvc = new k8s.core.v1.Service(
@@ -251,7 +171,11 @@ export class NetbirdServer extends pulumi.ComponentResource {
     new k8s.core.v1.Service(
       "netbird-stun",
       {
-        metadata: { name: "netbird-stun", namespace: this.namespace.metadata.name },
+        metadata: {
+          name: "netbird-stun",
+          namespace: this.namespace.metadata.name,
+          annotations: { "metallb.io/allow-shared-ip": "traefik" },
+        },
         spec: {
           type: "LoadBalancer",
           loadBalancerIP: config.require("netbirdStunIp"),

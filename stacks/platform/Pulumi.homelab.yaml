@@ -1,11 +1,10 @@
 config:
   homelab-platform:talosStackRef: organization/homelab-talos/homelab
   homelab-platform:metallbAddresses: 192.168.100.20-192.168.100.49
-  homelab-platform:netbirdStunIp: 192.168.100.21
+  homelab-platform:netbirdStunIp: 192.168.100.20
   homelab-platform:netbirdPat:
     secure: v1:HvM8xgL34rGlPd8D:K68f+7CllIN3kj/e5OKlcSvbhkXXxx+Bcmtb91erYXooDPBEAKM9hBmBrC8ipjV/+ZW+FZx3elk=
   onepassword:account: my.1password.com
-  homelab-platform:vpsStackRef: organization/homelab-vps/homelab
   homelab-platform:crowdsecEnrollKey:
     secure: v1:7Oy/kMuAu6+Gyy5Z:oeSq+l8nlK9e3409lwF1d6m2CxTo0WN8ivrzrQq96wiyCjRqyAy/QxA=
   homelab-platform:cloudflareApiToken:
@@ -29,4 +28,6 @@ config:
     secure: v1:g32e5Fz4DBEmJNHi:2Zge9W5BN/M8gY58Z7sefe7J+cchuOpvTfd5espTFPf2gCDG6UfZrX6gGsVZdOVki3az4w==
   homelab-platform:hyperdxApiKey:
     secure: v1:YbuFAWLXKdqcyes+:FuLY4nLSSkEn6yzLg3AEqHlkEq2FlMvrbMAcKUfcWRxhTwFoVZUij2yzIpfUxO+dvo46ug==
+  homelab-platform:homeWanIp:
+    secure: v1:Leej3d0sG0cDrKt+:b34+a2RRs85WsJRpBn4kJ+GmN6BrL2mmsOBk69A=
 encryptionsalt: v1:zuwLocg5nwY=:v1:GUxM8jvZ90oTEg2C:61g7+zcmz5qv+OrO7QFqCIBW8y5AXg==

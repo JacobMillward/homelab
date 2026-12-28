@@ -94,8 +94,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     exposure("traefik", "public-facing", "client");
     policy("traefik", "default", {
       ingressEntities: [{ entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8445 }] }],
-      // Port 8444 trusts PROXY protocol headers, so only the VPS tunnel pods may reach it.
-      ingressFrom: [{ namespace: "netbird", pods: { app: "wg-home-peer" }, ports: [{ port: 8444 }] }],
       // Traefik downloads the CrowdSec plugin at start.
       egressFqdns: [{ hosts: ["plugins.traefik.io", ...GITHUB, "codeload.github.com"], ports: [{ port: 443 }] }],
       egressTo: [
@@ -189,7 +187,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ingressEntities: [{ entities: ["world"], ports: [{ port: 51820, protocol: "UDP" }] }],
       egressTo: [{ pods: { app: "netbird-server" }, ports: [{ port: 80 }, { port: 3478, protocol: "UDP" }] }],
       egressFqdns: [
-        { hosts: [`netbird.${DOMAIN}`], ports: [{ port: 443 }, { port: 33443 }, { port: 3478, protocol: "UDP" }] },
+        { hosts: [`netbird.${DOMAIN}`], ports: [{ port: 443 }, { port: 3478, protocol: "UDP" }] },
       ],
       egressCidrs: ["9.9.9.9/32", "149.112.112.112/32"].map((cidr) => ({
         cidr,

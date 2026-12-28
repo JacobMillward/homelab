@@ -18,7 +18,7 @@ interface DnsRegistrarArgs {
   dnsZoneId: pulumi.Output<string>;
   traefikInternalIp: pulumi.Output<string>;
   cloudflareApiToken: pulumi.Output<string>;
-  vpsIp: pulumi.Output<string>;
+  homeWanIp: pulumi.Output<string>;
   forwardAuthSpec: pulumi.Input<ForwardAuthSpec>;
 }
 
@@ -29,7 +29,7 @@ export class DnsRegistrar {
   private domain: string;
   private zoneId: pulumi.Output<string>;
   private traefikInternalIp: pulumi.Output<string>;
-  private vpsIp: pulumi.Output<string>;
+  private homeWanIp: pulumi.Output<string>;
   private forwardAuthSpec: pulumi.Input<ForwardAuthSpec>;
 
   constructor(args: DnsRegistrarArgs) {
@@ -46,7 +46,7 @@ export class DnsRegistrar {
     this.domain = args.domain;
     this.zoneId = args.dnsZoneId;
     this.traefikInternalIp = args.traefikInternalIp;
-    this.vpsIp = args.vpsIp;
+    this.homeWanIp = args.homeWanIp;
     this.forwardAuthSpec = args.forwardAuthSpec;
   }
 
@@ -164,6 +164,6 @@ export class DnsRegistrar {
     },
   ) {
     this.createIngressRoute(name, { ...opts, visibility: "public" });
-    this.registerPublic(name, this.vpsIp);
+    this.registerPublic(name, this.homeWanIp);
   }
 }

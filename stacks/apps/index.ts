@@ -27,7 +27,7 @@ const traefikInternalIp = platformStack
   .apply((v) => v as string);
 
 const cloudflareApiToken = config.requireSecret("cloudflareApiToken");
-const vpsIp = platformStack.requireOutput("vpsIp").apply((v) => v as string);
+const homeWanIp = platformStack.requireOutput("homeWanIp").apply((v) => v as string);
 const forwardAuthSpec = platformStack
   .requireOutput("forwardAuthSpec")
   .apply(
@@ -51,7 +51,7 @@ const dns = new DnsRegistrar({
     .apply((v) => v as string),
   traefikInternalIp,
   cloudflareApiToken,
-  vpsIp,
+  homeWanIp,
   forwardAuthSpec,
 });
 
