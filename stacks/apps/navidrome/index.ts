@@ -25,7 +25,7 @@ export class Navidrome extends pulumi.ComponentResource {
         ingressFrom: [fromTraefik(PORT)],
         // Artist images and bios come from the keyless Deezer and ListenBrainz agents.
         egressFqdns: [{
-          hosts: ["api.deezer.com", "*.dzcdn.net", "api.listenbrainz.org", "labs.api.listenbrainz.org"],
+          hosts: ["api.deezer.com", "auth.deezer.com", "pipe.deezer.com", "*.dzcdn.net", "api.listenbrainz.org", "labs.api.listenbrainz.org"],
           ports: [{ port: 443 }],
         }],
       }),
