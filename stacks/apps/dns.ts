@@ -2,13 +2,18 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
 import * as netbird from "@pulumi/netbird";
-import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, Visibility } from "homelab-lib";
+import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, ingressRoutes, Visibility } from "homelab-lib";
 
 interface ForwardAuthSpec {
   address: string;
   trustForwardHeader: boolean;
   maxResponseBodySize: number;
   authResponseHeaders: string[];
+}
+
+export interface ApiBypassArgs {
+  pathPrefix: string;
+  rateLimit: { average: number; burst: number };
 }
 
 interface DnsRegistrarArgs {
@@ -88,6 +93,7 @@ export class DnsRegistrar {
       servicePort: number;
       parent: pulumi.Resource;
       androidCompat?: boolean;
+      apiBypass?: ApiBypassArgs;
       visibility: Visibility;
     },
   ) {
@@ -115,6 +121,43 @@ export class DnsRegistrar {
       { parent: opts.parent },
     );
 
+    const bypassDeps: pulumi.Resource[] = [];
+    const bypassMiddlewares: string[] = [];
+    if (opts.apiBypass) {
+      const stripName = `${name}-strip-auth-headers`;
+      const limitName = `${name}-ratelimit`;
+      bypassDeps.push(
+        // An empty value deletes the header, so a client cannot pose as an SSO user on the bypass route.
+        new k8s.apiextensions.CustomResource(
+          `${name}-strip-auth-headers`,
+          {
+            apiVersion: "traefik.io/v1alpha1",
+            kind: "Middleware",
+            metadata: { name: stripName, namespace: opts.namespace },
+            spec: {
+              headers: {
+                customRequestHeaders: pulumi
+                  .output(this.forwardAuthSpec)
+                  .apply((s) => Object.fromEntries(s.authResponseHeaders.map((h) => [h, ""]))),
+              },
+            },
+          },
+          { parent: opts.parent },
+        ),
+        new k8s.apiextensions.CustomResource(
+          `${name}-ratelimit`,
+          {
+            apiVersion: "traefik.io/v1alpha1",
+            kind: "Middleware",
+            metadata: { name: limitName, namespace: opts.namespace },
+            spec: { rateLimit: { ...opts.apiBypass.rateLimit, period: "1s" } },
+          },
+          { parent: opts.parent },
+        ),
+      );
+      bypassMiddlewares.push(stripName, limitName);
+    }
+
     new k8s.apiextensions.CustomResource(
       `${name}-ingress`,
       {
@@ -123,18 +166,17 @@ export class DnsRegistrar {
         metadata: { name, namespace: opts.namespace },
         spec: {
           entryPoints: entryPointsFor(opts.visibility),
-          routes: [
-            {
-              match: `Host(\`${opts.host}\`)`,
-              kind: "Rule",
-              services: [{ name: opts.serviceName, port: opts.servicePort }],
-              middlewares: [{ name: "authelia" }],
-            },
-          ],
+          routes: ingressRoutes({
+            host: opts.host,
+            serviceName: opts.serviceName,
+            servicePort: opts.servicePort,
+            authMiddleware: "authelia",
+            apiBypass: opts.apiBypass && { pathPrefix: opts.apiBypass.pathPrefix, middlewares: bypassMiddlewares },
+          }),
           tls: opts.androidCompat ? { options: { name: COMPAT_TLS_OPTION } } : {},
         },
       },
-      { parent: opts.parent, dependsOn: [autheliaMiddleware] },
+      { parent: opts.parent, dependsOn: [autheliaMiddleware, ...bypassDeps] },
     );
   }
 
@@ -161,6 +203,7 @@ export class DnsRegistrar {
       servicePort: number;
       parent: pulumi.Resource;
       androidCompat?: boolean;
+      apiBypass?: ApiBypassArgs;
     },
   ) {
     this.createIngressRoute(name, { ...opts, visibility: "public" });

@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
+import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -9,7 +9,7 @@ const chart = helmChart("traefik");
 // Namespaces holding routes, middlewares or TLS options. A new app namespace must be added here to be served.
 const ROUTED_NAMESPACES = [
   "traefik", "authelia", "forgejo", "netbird", "ntfy", "observability", "registry",
-  JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE,
+  JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE,
 ];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
 // Runs on every request to the public entry point, so a new public route needs no wiring of its own.

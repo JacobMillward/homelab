@@ -2,6 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import { HomeAutomation } from "./home-automation";
 import { Joplin } from "./joplin";
+import { Navidrome } from "./navidrome";
 import { DnsRegistrar } from "./dns";
 import { AppCtx } from "./app";
 import { DOMAIN } from "homelab-lib";
@@ -64,3 +65,4 @@ const ctx: AppCtx = {
 
 new HomeAutomation(ctx);
 new Joplin(ctx);
+new Navidrome(ctx);

@@ -6,6 +6,7 @@ import {
   PeerRule,
   JOPLIN_NAMESPACE,
   HOME_AUTOMATION_NAMESPACE,
+  NAVIDROME_NAMESPACE,
   fromTraefik,
   helmRepoHosts,
   clusterwidePolicies,
@@ -26,6 +27,7 @@ const BACKENDS: PeerRule[] = [
   { namespace: "observability", ports: [{ port: 3000 }, { port: 8000 }] },
   { namespace: JOPLIN_NAMESPACE, ports: [{ port: 22300 }] },
   { namespace: HOME_AUTOMATION_NAMESPACE, ports: [{ port: 8080 }] },
+  { namespace: NAVIDROME_NAMESPACE, ports: [{ port: 4533 }] },
 ];
 const NAS = "192.168.0.40/32";
 const GITHUB = ["github.com", "*.githubusercontent.com"];
