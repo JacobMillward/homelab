@@ -7,7 +7,7 @@ import { Longhorn } from "./longhorn";
 import { Cilium } from "./cilium";
 import { MetalLB } from "./metallb";
 import { CertManager } from "./cert-manager";
-import { Traefik } from "./traefik";
+import { Traefik, createPublicDnsRecord } from "./traefik";
 import { PostgreSQL } from "./postgresql";
 import { setupNetbird } from "./netbird";
 import { Synology } from "./synology";
@@ -95,6 +95,9 @@ const authelia = new Authelia(ctx, {
   oidcClients: [netbirdOidc, forgejoOidc],
   publicDns: traefik.publicDns,
 });
+
+// Adopted from the retired VPS stack.
+createPublicDnsRecord(traefik, "netbird", traefik.publicDns, "536edd10b3d4b6fdb3f23a81f4c04a30/b7319961d01eb851a488791eec74f925");
 
 const netbird = setupNetbird({
   ctx,
