@@ -86,9 +86,9 @@ export class NetbirdRouter extends pulumi.ComponentResource {
                       name: "NB_LOG_LEVEL",
                       value: "info",
                     },
-                    // Strict: a peer without ML-KEM (0.85+) cannot connect to the router at all.
+                    // Permissive until the Android app is on 0.85+; strict cuts off peers without ML-KEM.
                     { name: "NB_ENABLE_PQ_MLKEM", value: "true" },
-                    { name: "NB_PQ_MLKEM_STRICT", value: "true" },
+                    { name: "NB_PQ_MLKEM_STRICT", value: "false" },
                   ],
                   securityContext: {
                     capabilities: {
