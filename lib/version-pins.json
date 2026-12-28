@@ -56,7 +56,7 @@
     },
     "otelCollector": {
       "chart": "opentelemetry-collector",
-      "version": "0.184.3",
+      "version": "0.185.0",
       "registryUrl": "https://open-telemetry.github.io/opentelemetry-helm-charts"
     },
     "externalSecrets": {
