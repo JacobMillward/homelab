@@ -22,7 +22,7 @@ importers:
         version: 1.3.0(typescript@6.0.3)
       '@pulumi/pulumi':
         specifier: ^3.226.0
-        version: 3.277.0(typescript@6.0.3)
+        version: 3.283.0(typescript@6.0.3)
     devDependencies:
       '@types/node':
         specifier: 26.6.6
@@ -35,26 +35,26 @@ importers:
     dependencies:
       '@pulumi/cloudflare':
         specifier: ^6.21.0
-        version: 6.24.0(typescript@6.0.3)
+        version: 6.25.0(typescript@6.0.3)
       '@pulumi/kubernetes':
         specifier: ^4.34.1
-        version: 4.35.0(typescript@6.0.3)
+        version: 4.35.2(typescript@6.0.3)
       '@pulumi/netbird':
         specifier: file:sdks/netbird
         version: file:stacks/apps/sdks/netbird
       '@pulumi/pulumi':
         specifier: ^3.263.0
-        version: 3.277.0(typescript@6.0.3)
+        version: 3.283.0(typescript@6.0.3)
       '@pulumi/random':
         specifier: ^4.21.2
-        version: 4.21.6(typescript@6.0.3)
+        version: 4.21.7(typescript@6.0.3)
       homelab-lib:
         specifier: workspace:*
         version: link:../../lib
     devDependencies:
       '@types/node':
-        specifier: 26.6.7
-        version: 26.6.7
+        specifier: 26.6.12
+        version: 26.6.12
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -63,31 +63,31 @@ importers:
     dependencies:
       '@kubernetes/client-node':
         specifier: ^2.0.0
-        version: 2.0.2
+        version: 2.0.3
       '@node-rs/argon2':
         specifier: ^2.2.1
         version: 2.2.2
       '@pulumi/cloudflare':
         specifier: ^6.21.0
-        version: 6.24.0(typescript@6.0.3)
+        version: 6.25.0(typescript@6.0.3)
       '@pulumi/command':
         specifier: ^1.2.1
         version: 1.3.0(typescript@6.0.3)
       '@pulumi/kubernetes':
         specifier: ^4.34.1
-        version: 4.35.0(typescript@6.0.3)
+        version: 4.35.2(typescript@6.0.3)
       '@pulumi/netbird':
         specifier: file:sdks/netbird
         version: file:stacks/platform/sdks/netbird
       '@pulumi/pulumi':
         specifier: ^3.263.0
-        version: 3.277.0(typescript@6.0.3)
+        version: 3.283.0(typescript@6.0.3)
       '@pulumi/random':
         specifier: ^4.21.2
-        version: 4.21.6(typescript@6.0.3)
+        version: 4.21.7(typescript@6.0.3)
       '@pulumi/tls':
         specifier: ^5.6.1
-        version: 5.6.3(typescript@6.0.3)
+        version: 5.6.4(typescript@6.0.3)
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -96,8 +96,8 @@ importers:
         version: link:../../lib
     devDependencies:
       '@types/node':
-        specifier: 26.6.7
-        version: 26.6.7
+        specifier: 26.6.12
+        version: 26.6.12
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
@@ -112,7 +112,7 @@ importers:
         version: 1.3.0(typescript@6.0.3)
       '@pulumi/pulumi':
         specifier: ^3.226.0
-        version: 3.277.0(typescript@6.0.3)
+        version: 3.283.0(typescript@6.0.3)
       '@pulumiverse/talos':
         specifier: ^0.8.0
         version: 0.8.1(typescript@6.0.3)
@@ -138,27 +138,14 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  '@isaacs/cliui@9.0.0':
-    resolution: {integrity: sha512-AokJm4tuBHillT+FpMtxQ60n8ObyXBatq7jD2/JA9dxbDDokKQm8KMht5ibGzLVU9IJDIKK4TPKgMHEYMn3lMg==}
-    engines: {node: '>=18'}
+  '@isaacs/nonrecursive-glob-match@1.1.13':
+    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
 
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@jsep-plugin/assignment@1.3.0':
-    resolution: {integrity: sha512-VVgV+CXrhbMI3aSusQyclHkenWSAm95WaiKrMxRFam3JSUiIaQjoMIw2sEs/OX4XifnqeQUN4DYbJjlA8EfktQ==}
-    engines: {node: '>= 10.16.0'}
-    peerDependencies:
-      jsep: ^0.4.0||^1.0.0
-
-  '@jsep-plugin/regex@1.0.4':
-    resolution: {integrity: sha512-q7qL4Mgjs1vByCaTnDFcBnV9HS7GVPJX5vyVoCgZHNSC9rjwIlmbXG5sUuorR5ndfHAIlJ8pVStxvjXHbNvtUg==}
-    engines: {node: '>= 10.16.0'}
-    peerDependencies:
-      jsep: ^0.4.0||^1.0.0
-
-  '@kubernetes/client-node@2.0.2':
-    resolution: {integrity: sha512-AvVq87luFXIoo95dkBsNnzU6pIwKGJM5CZD/iLfxMPXPzVa4w8isIMvXmYly+4TkodQFf3fQzX3KDysVy1OYng==}
+  '@kubernetes/client-node@2.0.3':
+    resolution: {integrity: sha512-T9s07XFYJFI+ubBAR7nGvc7eZCn8tZDBtQE9AkS6f1wr5i7FA5vegI2aYVCcPkLJFg+1EElpwvxPPklH2DVBhA==}
 
   '@logdna/tail-file@2.2.0':
     resolution: {integrity: sha512-XGSsWDweP80Fks16lwkAUIr54ICyBs6PsI4mpfTLQaWgEJRtY9xEV+PeyDpJ+sJEGZxqINlpmAwe/6tS1pP8Ng==}
@@ -399,14 +386,14 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
-  '@pulumi/cloudflare@6.24.0':
-    resolution: {integrity: sha512-UsgQbHLExQgIFLoGjACgpTeRp359khU6wCNyQ7CNqK6hzgRgyOWKRXg1GqZYOKLEXmA/nKv32p+2S3gM0Va1Vg==}
+  '@pulumi/cloudflare@6.25.0':
+    resolution: {integrity: sha512-5hhE7GqskZD0gXAPpFehRDiJlFE6DBhjrb2b2YdpUEPtt2hsOgITtWG5qg4CpX6UNcqkyjyZCumbgQ0REngtZw==}
 
   '@pulumi/command@1.3.0':
     resolution: {integrity: sha512-KrRVG/CmN9yCYJ1Rqn5mkond5wbeLNbgrclityNNN8hgltjSVZ2xwlxAw84fApNk9Bu3AV1bwN5Q/XD56Kisvg==}
 
-  '@pulumi/kubernetes@4.35.0':
-    resolution: {integrity: sha512-kTZCuaVX+pTIkChZ1Q5THhMKYu+3RMqrop/n6KYaKd7DzbrRu904x6wrs0P5TT/9475ZUud4Xr+piqYDgFDshw==}
+  '@pulumi/kubernetes@4.35.2':
+    resolution: {integrity: sha512-yeyzQWCkCMorkO+seHvI/T3LMvNcOCmuVg+qVB1/szbQvO2BJ0KxUbAk7gtvGHomG5dAK5yqRGZjvWjHGBuOhg==}
 
   '@pulumi/netbird@file:stacks/apps/sdks/netbird':
     resolution: {directory: stacks/apps/sdks/netbird, type: directory}
@@ -414,8 +401,8 @@ packages:
   '@pulumi/netbird@file:stacks/platform/sdks/netbird':
     resolution: {directory: stacks/platform/sdks/netbird, type: directory}
 
-  '@pulumi/pulumi@3.277.0':
-    resolution: {integrity: sha512-EvvBo55xmGByLRWjIqp24k4vzmPoKmZ6nTmK8EHzRb9veLCNISN3/Fq4RlJxrEt5+HmNkZveEasI+z0UCgkMxw==}
+  '@pulumi/pulumi@3.283.0':
+    resolution: {integrity: sha512-AZZvc4MjSS2YoMpROdXl8nt5qYaFzZ39IMLMXMD5srLivckuS2LgQUIysgfqDs1t1scgtDRHGaAjLfvt3ZslXw==}
     engines: {node: '>=22'}
     peerDependencies:
       ts-node: '>= 7.0.1 < 12'
@@ -426,11 +413,11 @@ packages:
       typescript:
         optional: true
 
-  '@pulumi/random@4.21.6':
-    resolution: {integrity: sha512-HsWUATAcKxceBcvNzPIdkC7sXyWWiGZmd/y4eZKF5nSAwCgpOPReZ+LLFbkl2bvKGHc3nNX5vIM84YU2dpSD1Q==}
+  '@pulumi/random@4.21.7':
+    resolution: {integrity: sha512-WbHoRxQZRmNSITPPMmwbIK/Iap7tYlISywQUWyoulVdaAn3l6P49iM1lpQsuhrJsJHSeQJ7J1+ofujTgqgDKIA==}
 
-  '@pulumi/tls@5.6.3':
-    resolution: {integrity: sha512-glAX4KYmsEGOXPz7yFKcErSogfknYB/4h2/EdeVXifZGW8ic47HCjNI5zPHF4+0DcwmNdLGA7fm2qQz69wS9EA==}
+  '@pulumi/tls@5.6.4':
+    resolution: {integrity: sha512-3izPqF2OZhr18d4oEbJmlfC7GuxrINwxihjSGH2mX2z79DfoWlKoyfyplNeHR2/fvVrnrHod0AnnfN2/EBTInA==}
 
   '@pulumiverse/talos@0.8.1':
     resolution: {integrity: sha512-GTiqBuWRvunu70uTwmx9mL99B2Yc+I96XMm4bwTP2gE+M/0e8eICcwo3Hs/3LN/vhGgkGWZNFInUSwZlgZFgeg==}
@@ -444,11 +431,11 @@ packages:
   '@types/node@20.19.43':
     resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
 
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
+
   '@types/node@26.6.6':
     resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
-
-  '@types/node@26.6.7':
-    resolution: {integrity: sha512-tovuRfrUILu6v46bMG+BgXxMvsqPBx2WO2as8Rpln+JTff1dbexMtAM4KFTejmL0axsnSWViCW7MecUQpLuBRA==}
 
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
@@ -530,8 +517,8 @@ packages:
     resolution: {integrity: sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g==}
     hasBin: true
 
-  brace-expansion@5.0.12:
-    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   buffer-from@1.1.2:
@@ -619,10 +606,6 @@ packages:
   fast-fifo@1.3.2:
     resolution: {integrity: sha512-/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ==}
 
-  foreground-child@3.3.1:
-    resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
-    engines: {node: '>=14'}
-
   form-data@4.0.6:
     resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
     engines: {node: '>= 6'}
@@ -646,10 +629,9 @@ packages:
     resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
     engines: {node: '>=10'}
 
-  glob@12.0.0:
-    resolution: {integrity: sha512-5Qcll1z7IKgHr5g485ePDdHcNQY0k2dtv/bjYy0iuyGxQw2qSOiiXUXJ+AYQpg3HNoUMHqAruX478Jeev7UULw==}
-    engines: {node: 20 || >=22}
-    hasBin: true
+  glob@14.0.9:
+    resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
+    engines: {node: 18 || 20 || >=22}
 
   google-protobuf@3.21.4:
     resolution: {integrity: sha512-MnG7N936zcKTco4Jd2PX2U96Kf9PxygAPKBug+74LHzmHXmceN16MmRcdgZv+DGef/S9YvQAfRsNCn4cjf9yyQ==}
@@ -710,10 +692,6 @@ packages:
     peerDependencies:
       ws: '*'
 
-  jackspeak@4.2.3:
-    resolution: {integrity: sha512-ykkVRwrYvFm1nb2AJfKKYPr0emF6IiXDYUaFx4Zn9ZuIH7MrzEZ3sD5RlqGXNRpHtvUHJyOnCEFxOlNDtGo7wg==}
-    engines: {node: 20 || >=22}
-
   jose@6.2.12:
     resolution: {integrity: sha512-9NiFmJEex0sy2Dk58j2UGBSHgUs2ypF9eZSu4L6vjOX3Dp96Sw1F3uL+H+D1sx02jZZdzUT0HgvCy59CuvXcWw==}
 
@@ -725,18 +703,9 @@ packages:
     resolution: {integrity: sha512-m+aqu+LwO1O6sIopafj8HUVl5aawITwZQe/yHpMCKjaWBaA/d07B/QdMb3529REftiU+RMMHL3Vlsw3hON7vWg==}
     hasBin: true
 
-  jsep@1.4.0:
-    resolution: {integrity: sha512-B7qPcEVE3NVkmSJbaYxvv4cHkVW7DQsZz13pUMrfS8z8Q/BuShN+gcTXrUlPiGqM2/t/EEaI030bpxMqY8gMlw==}
-    engines: {node: '>= 10.16.0'}
-
   jsonata@2.2.2:
     resolution: {integrity: sha512-XDFH2PuaAXv0AXJEWwElXbqADmKFGKMLMkFb+qOz0EhjQW2EIJ6pgtordLU+4u3IVERyBfqy6bi6kZKEncvRqA==}
     engines: {node: '>= 8'}
-
-  jsonpath-plus@10.4.0:
-    resolution: {integrity: sha512-T92WWatJXmhBbKsgH/0hl+jxjdXrifi5IKeMY02DWggRxX0UElcbVzPlmgLTbvsPeW1PasQ6xE2Q75stkhGbsA==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
 
   lodash.camelcase@4.3.0:
     resolution: {integrity: sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==}
@@ -770,9 +739,9 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@10.2.6:
-    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
-    engines: {node: 18 || 20 || >=22}
+  minimatch@11.0.28:
+    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
+    engines: {node: 20 || >=22}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -808,15 +777,12 @@ packages:
   openid-client@6.8.8:
     resolution: {integrity: sha512-ZsucJA5Ad04Uv7YN4ql+s4GXNmb9uAYQwyJTsJx7CH/MX3JZioLE2pVKi1SC+YrbSLA4Px3Gi30dMjgOZtb6pA==}
 
-  package-json-from-dist@1.0.1:
-    resolution: {integrity: sha512-UEZIS3/by4OC8vL3P2dTXRETpebLI2NiI5vIrjaD/5UtrkFX/tNbwjTSRAGC/+7CAo2pIcBaRgWmcBBHcsaCIw==}
-
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
-  path-scurry@2.0.2:
-    resolution: {integrity: sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==}
+  path-scurry@3.0.3:
+    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
     engines: {node: 18 || 20 || >=22}
 
   protobufjs@7.6.6:
@@ -860,10 +826,6 @@ packages:
 
   signal-exit@3.0.7:
     resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
-
-  signal-exit@4.1.0:
-    resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
-    engines: {node: '>=14'}
 
   smart-buffer@4.2.0:
     resolution: {integrity: sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==}
@@ -999,28 +961,19 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@isaacs/cliui@9.0.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@jsep-plugin/assignment@1.3.0(jsep@1.4.0)':
-    dependencies:
-      jsep: 1.4.0
-
-  '@jsep-plugin/regex@1.0.4(jsep@1.4.0)':
-    dependencies:
-      jsep: 1.4.0
-
-  '@kubernetes/client-node@2.0.2':
+  '@kubernetes/client-node@2.0.3':
     dependencies:
       '@types/js-yaml': 4.0.9
-      '@types/node': 26.6.7
+      '@types/node': 26.6.12
       '@types/stream-buffers': 3.0.8
       form-data: 4.0.6
       hpagent: 1.2.0
       isomorphic-ws: 5.0.0(ws@8.21.3)
       js-yaml: 5.4.2
-      jsonpath-plus: 10.4.0
       openid-client: 6.8.8
       rfc4648: 1.5.4
       socks: 2.8.10
@@ -1249,9 +1202,9 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@pulumi/cloudflare@6.24.0(typescript@6.0.3)':
+  '@pulumi/cloudflare@6.25.0(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - ts-node
@@ -1259,16 +1212,16 @@ snapshots:
 
   '@pulumi/command@1.3.0(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - ts-node
       - typescript
 
-  '@pulumi/kubernetes@4.35.0(typescript@6.0.3)':
+  '@pulumi/kubernetes@4.35.2(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
-      glob: 12.0.0
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
+      glob: 14.0.9
       shell-quote: 1.10.0
     transitivePeerDependencies:
       - supports-color
@@ -1277,7 +1230,7 @@ snapshots:
 
   '@pulumi/netbird@file:stacks/apps/sdks/netbird':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
       '@types/node': 20.19.43
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -1286,14 +1239,14 @@ snapshots:
 
   '@pulumi/netbird@file:stacks/platform/sdks/netbird':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
       '@types/node': 20.19.43
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
       - ts-node
 
-  '@pulumi/pulumi@3.277.0(typescript@6.0.3)':
+  '@pulumi/pulumi@3.283.0(typescript@6.0.3)':
     dependencies:
       '@grpc/grpc-js': 1.14.5
       '@logdna/tail-file': 2.2.0
@@ -1324,17 +1277,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@pulumi/random@4.21.6(typescript@6.0.3)':
+  '@pulumi/random@4.21.7(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - ts-node
       - typescript
 
-  '@pulumi/tls@5.6.3(typescript@6.0.3)':
+  '@pulumi/tls@5.6.4(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - ts-node
@@ -1342,7 +1295,7 @@ snapshots:
 
   '@pulumiverse/talos@0.8.1(typescript@6.0.3)':
     dependencies:
-      '@pulumi/pulumi': 3.277.0(typescript@6.0.3)
+      '@pulumi/pulumi': 3.283.0(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - ts-node
@@ -1356,11 +1309,11 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
-  '@types/node@26.6.6':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
-  '@types/node@26.6.7':
+  '@types/node@26.6.6':
     dependencies:
       undici-types: 8.9.0
 
@@ -1368,11 +1321,11 @@ snapshots:
 
   '@types/stream-buffers@3.0.8':
     dependencies:
-      '@types/node': 26.6.7
+      '@types/node': 26.6.12
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 26.6.7
+      '@types/node': 26.6.12
 
   agent-base@9.0.0: {}
 
@@ -1421,7 +1374,7 @@ snapshots:
 
   bcryptjs@3.0.3: {}
 
-  brace-expansion@5.0.12:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -1513,11 +1466,6 @@ snapshots:
 
   fast-fifo@1.3.2: {}
 
-  foreground-child@3.3.1:
-    dependencies:
-      cross-spawn: 7.0.6
-      signal-exit: 4.1.0
-
   form-data@4.0.6:
     dependencies:
       asynckit: 0.4.0
@@ -1550,14 +1498,11 @@ snapshots:
 
   get-stream@6.0.1: {}
 
-  glob@12.0.0:
+  glob@14.0.9:
     dependencies:
-      foreground-child: 3.3.1
-      jackspeak: 4.2.3
-      minimatch: 10.2.6
+      minimatch: 11.0.28
       minipass: 7.1.3
-      package-json-from-dist: 1.0.1
-      path-scurry: 2.0.2
+      path-scurry: 3.0.3
 
   google-protobuf@3.21.4: {}
 
@@ -1601,10 +1546,6 @@ snapshots:
     dependencies:
       ws: 8.21.3
 
-  jackspeak@4.2.3:
-    dependencies:
-      '@isaacs/cliui': 9.0.0
-
   jose@6.2.12: {}
 
   js-yaml@4.3.2:
@@ -1615,15 +1556,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  jsep@1.4.0: {}
-
   jsonata@2.2.2: {}
-
-  jsonpath-plus@10.4.0:
-    dependencies:
-      '@jsep-plugin/assignment': 1.3.0(jsep@1.4.0)
-      '@jsep-plugin/regex': 1.0.4(jsep@1.4.0)
-      jsep: 1.4.0
 
   lodash.camelcase@4.3.0: {}
 
@@ -1645,9 +1578,10 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@10.2.6:
+  minimatch@11.0.28:
     dependencies:
-      brace-expansion: 5.0.12
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
 
@@ -1682,11 +1616,9 @@ snapshots:
       jose: 6.2.12
       oauth4webapi: 3.8.8
 
-  package-json-from-dist@1.0.1: {}
-
   path-key@3.1.1: {}
 
-  path-scurry@2.0.2:
+  path-scurry@3.0.3:
     dependencies:
       lru-cache: 11.5.3
       minipass: 7.1.3
@@ -1734,8 +1666,6 @@ snapshots:
   shell-quote@1.10.0: {}
 
   signal-exit@3.0.7: {}
-
-  signal-exit@4.1.0: {}
 
   smart-buffer@4.2.0: {}
 
