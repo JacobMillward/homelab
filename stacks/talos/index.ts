@@ -15,7 +15,6 @@ const nodes = config.requireObject<Node[]>("nodes");
 const controlPlaneNodes = nodes.filter(n => n.machineType === "controlplane");
 const firstCp = controlPlaneNodes[0];
 
-// --- Cluster-wide resources ---
 
 const secrets = new talos.machine.Secrets("secrets", { talosVersion });
 
@@ -29,7 +28,6 @@ ${nodes.map(n => `      - ${n.ip}`).join("\n")}
     key: ${secrets.clientConfiguration.clientKey}
 `;
 
-// --- Schematics (deduplicated) ---
 
 const schematics = new Map<string, talos.imagefactory.Schematic>();
 
@@ -42,16 +40,13 @@ for (const node of nodes) {
         schematics.set(node.schematic, new talos.imagefactory.Schematic(`schematic-${node.schematic}`, {
             schematic: yamlContent,
         }, {
-            // The schematic ID is content-addressed. Force a replace when content
-            // changes so resource.id always reflects the current hash rather than
-            // staying stale from the initial create.
+            // Content-addressed ID: replace on content change so resource.id stays current.
             replaceOnChanges: ["schematic"],
             deleteBeforeReplace: true,
         }));
     }
 }
 
-// --- Machine configs (one per machineType) ---
 
 const machineTypes = [...new Set(nodes.map(n => n.machineType))];
 const machineConfigs = new Map<string, pulumi.Output<talos.machine.GetConfigurationResult>>();
@@ -106,7 +101,6 @@ for (const mt of machineTypes) {
     }));
 }
 
-// --- Per-node resources ---
 
 const configApplies: talos.machine.ConfigurationApply[] = [];
 const talosUpgrades: command.local.Command[] = [];
@@ -145,14 +139,12 @@ for (const node of nodes) {
     configApplies.push(ca);
 }
 
-// --- Bootstrap (first CP only) ---
 
 const bootstrap = new talos.machine.Bootstrap("bootstrap", {
     clientConfiguration: secrets.clientConfiguration,
     node: firstCp.ip,
 }, { dependsOn: configApplies });
 
-// --- Talos upgrades (per-node, after bootstrap) ---
 
 for (const node of nodes) {
     const schematic = schematics.get(node.schematic)!;
@@ -175,7 +167,6 @@ for (const node of nodes) {
     talosUpgrades.push(up);
 }
 
-// --- K8s upgrade (per-cluster, after all talos upgrades) ---
 
 const k8sUpgradeScript = `
     TMPFILE=$(mktemp)
@@ -199,7 +190,6 @@ const k8sUpgrade = new command.local.Command("k8s-upgrade", {
     triggers: [kubernetesVersion],
 }, { dependsOn: talosUpgrades });
 
-// --- Kubeconfig ---
 
 const kubeconfig = new talos.cluster.Kubeconfig("kubeconfig", {
     clientConfiguration: secrets.clientConfiguration,

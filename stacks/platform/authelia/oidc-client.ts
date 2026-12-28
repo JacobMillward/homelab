@@ -20,11 +20,6 @@ export interface OidcClientSpec {
   claimsPolicy?: string;
 }
 
-/**
- * Generates a client_id/client_secret pair for an Authelia OIDC client.
- * The caller (e.g. NetBird or Forgejo) owns the resulting resources in
- * Pulumi state; Authelia only renders whatever list of specs it's handed.
- */
 export function createOidcClient(
   name: string,
   args: OidcClientArgs,

@@ -9,7 +9,6 @@ const NS_LABEL = "k8s:io.kubernetes.pod.namespace";
 
 export interface Port {
   port: number;
-  /** Last port of a range that starts at `port`. */
   endPort?: number;
   protocol?: "TCP" | "UDP";
 }

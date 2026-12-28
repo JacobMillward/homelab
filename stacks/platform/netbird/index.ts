@@ -19,9 +19,7 @@ interface NetbirdArgs {
   netbirdOidcClientSecret: pulumi.Input<string>;
 }
 
-// Orchestrates: server deploy → API config → router deploy.
-// On a fresh deploy the server must be running before the NetBird
-// API provider can create setup keys and network routes.
+// A fresh deploy needs the server running before the API provider can create setup keys and routes.
 export function setupNetbird(args: NetbirdArgs) {
   const { ctx, storageClassName, traefikIp, traefikInternalIp, forwardAuthSpec, netbirdOidcClientId, netbirdOidcClientSecret } = args;
   const config = new pulumi.Config();
@@ -32,8 +30,7 @@ export function setupNetbird(args: NetbirdArgs) {
     forwardAuthSpec,
   });
 
-  // 2. Configure NetBird via API (groups, networks, DNS, setup key).
-  //    Uses Traefik's LAN IP over HTTP to avoid depending on public DNS.
+  // Traefik's LAN IP over HTTP avoids depending on public DNS.
   const managementUrl = `http://${traefikIp}`;
   const pat = config.requireSecret("netbirdPat");
 
@@ -50,11 +47,7 @@ export function setupNetbird(args: NetbirdArgs) {
     "jacob-laptop",
   );
 
-  // Dex reads Authelia's client_id/secret from its own sqlite store (set by
-  // identityProvider above) but doesn't hot-reload it on a rotation. A
-  // separate patch, applied only after identityProvider, restarts the pod
-  // without creating a cycle (identityProvider itself depends on the
-  // Deployment already existing).
+  // Dex does not hot-reload its client secret; restart it after identityProvider, which depends on the Deployment existing.
   const oidcConfigHash = pulumi
     .all([netbirdOidcClientId, netbirdOidcClientSecret])
     .apply(([id, secret]) => crypto.createHash("sha256").update(`${id}:${secret}`).digest("hex"));
@@ -75,8 +68,6 @@ export function setupNetbird(args: NetbirdArgs) {
     { provider: ctx.k8sProvider, dependsOn: [nbConfig.identityProvider] },
   );
 
-  // Dashboard is mesh-only (traefik-internal) — give mesh peers a NetBird
-  // DNS record for it, same as any other internal app.
   new netbird.DnsRecord(
     "netbird-dashboard-dns",
     {
@@ -89,7 +80,6 @@ export function setupNetbird(args: NetbirdArgs) {
     { provider: nbProvider },
   );
 
-  // Registry is mesh-only too, same target IP as the dashboard.
   const registryDns = new netbird.DnsRecord(
     "registry-internal-dns",
     {
@@ -114,7 +104,6 @@ export function setupNetbird(args: NetbirdArgs) {
     { provider: nbProvider },
   );
 
-  // 3. Deploy the routing peer using the Pulumi-managed setup key
   new NetbirdRouter(ctx, {
     namespace: server.namespace,
     storageClassName,

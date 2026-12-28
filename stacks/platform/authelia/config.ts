@@ -39,7 +39,6 @@ ${redirectUrisYaml}
 ${scopesYaml}${client.userinfoSignedResponseAlg ? `\n        userinfo_signed_response_alg: "${client.userinfoSignedResponseAlg}"` : ""}${client.claimsPolicy ? `\n        claims_policy: "${client.claimsPolicy}"` : ""}`;
 }
 
-// Pure function — no Pulumi resources, just YAML generation.
 export function buildAutheliaConfig(
   args: AutheliaConfigArgs,
 ): pulumi.Output<string> {

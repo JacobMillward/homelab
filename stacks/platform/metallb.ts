@@ -45,9 +45,7 @@ export class MetalLB extends pulumi.ComponentResource {
           },
           speaker: {
             podAnnotations: serviceNameAnnotation("metallb"),
-            // Talos labels control plane nodes with
-            // node.kubernetes.io/exclude-from-external-load-balancers
-            // which makes the speaker skip them. This flag overrides that.
+            // Talos labels control planes exclude-from-external-load-balancers; this overrides it.
             ignoreExcludeLB: true,
           },
         },

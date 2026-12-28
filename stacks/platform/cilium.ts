@@ -26,7 +26,7 @@ export class Cilium extends pulumi.ComponentResource {
           k8sServicePort: 7445,
           // BPF masquerade moves the NFS source port above 1024, which the NAS export refuses.
           bpf: { masquerade: false },
-          // Pods that forward to ClusterIPs (netbird router, wg-home-peer) need per-packet LB.
+          // Pods that forward to ClusterIPs (netbird router) need per-packet LB.
           socketLB: { hostNamespaceOnly: true },
           // Talos mounts cgroup2 and bpffs itself.
           cgroup: { autoMount: { enabled: false }, hostRoot: "/sys/fs/cgroup" },

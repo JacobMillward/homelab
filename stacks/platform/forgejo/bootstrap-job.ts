@@ -29,8 +29,6 @@ export interface BootstrapResult {
 // Fixed, because the Job creates it outside Pulumi's ownership.
 const ADMIN_TOKEN_SECRET = "forgejo-admin-token";
 
-// Covers what has no API before an admin exists: the admin account, the OIDC
-// auth source, the runners, and Pulumi's own token.
 export function createBootstrapJob(
   parent: pulumi.Resource,
   args: BootstrapJobArgs,

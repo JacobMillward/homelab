@@ -10,8 +10,7 @@ export interface RegistryArgs {
   storageClassName: pulumi.Input<string>;
 }
 
-// Self-hosted OCI registry for this repo's own built images, mesh-only like the
-// NetBird dashboard. Zot over registry:2 or Harbor: one binary, no external DB.
+// Mesh-only OCI registry (Zot) for this repo's built images.
 export class Registry extends pulumi.ComponentResource {
   readonly namespace: k8s.core.v1.Namespace;
   readonly pushHost: pulumi.Output<string>;
