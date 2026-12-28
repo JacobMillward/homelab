@@ -49,11 +49,12 @@ export function createPublicDnsRecord(
   parent: pulumi.Resource,
   subdomain: string,
   dns: PublicDnsSpec,
+  importId?: string,
 ) {
   new cloudflare.DnsRecord(
     `${subdomain}-dns`,
     { zoneId: dns.zoneId, name: subdomain, type: "A", content: dns.ipv4, proxied: false, ttl: 60 },
-    { provider: dns.provider, parent },
+    { provider: dns.provider, parent, import: importId },
   );
 }
 
