@@ -33,9 +33,7 @@ export function setupNetbird(args: NetbirdArgs) {
   });
 
   // 2. Configure NetBird via API (groups, networks, DNS, setup key).
-  //    Uses Traefik's LAN IP over HTTP to avoid depending on public DNS
-  //    (which points to the VPS that can't proxy back until the WG tunnel
-  //    is deployed by this same stack).
+  //    Uses Traefik's LAN IP over HTTP to avoid depending on public DNS.
   const managementUrl = `http://${traefikIp}`;
   const pat = config.requireSecret("netbirdPat");
 

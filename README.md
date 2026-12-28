@@ -7,7 +7,6 @@ Configuration for my homelab. Cluster nodes run [Talos Linux](https://www.talos.
 ```
 stacks/
   talos/       Cluster bootstrap and lifecycle (Talos and Kubernetes upgrades)
-  vps/         Retired Hetzner edge VPS, kept only until it is destroyed
   platform/    Cluster services: storage, ingress, auth, NetBird, Forgejo, registry
   apps/        User applications
 lib/           Shared constants, types and version pins
@@ -92,7 +91,7 @@ just init       # Initialise Pulumi stacks (run once)
 
 ## Justfile recipes
 
-- `just up`: Deploy all stacks in order (talos, vps, platform, apps)
+- `just up`: Deploy all stacks in order (talos, platform, apps)
 - `just up platform`: Deploy a single stack
 - `just preview`: Preview changes across all stacks
 - `just preview talos`: Preview a single stack
@@ -103,7 +102,6 @@ just init       # Initialise Pulumi stacks (run once)
 - `just images`: Build and push any `images/*` that the registry does not have yet
 - `just define-image <key> <image:tag>`: Pin an image by digest in `lib/version-pins.json`
 - `just regenerate-netbird-sdk`: Regenerate the NetBird Pulumi SDK after a version bump
-- `just flatcar-versions`: Show the latest Flatcar release on each channel
 
 `just up` runs `just images` first whenever it deploys platform. The registry is mesh-only, so this needs a NetBird connection. Without one, `just images` fails and `just up` carries on with a warning.
 

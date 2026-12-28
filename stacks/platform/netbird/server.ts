@@ -288,7 +288,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
     );
 
     // Local HTTP route for the Pulumi NetBird provider to reach the API
-    // without depending on public DNS (which points to the VPS).
+    // without depending on public DNS.
     const localApiPrivateOnly = new k8s.apiextensions.CustomResource(
       "netbird-local-api-private-only",
       {

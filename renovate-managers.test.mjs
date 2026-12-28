@@ -62,7 +62,7 @@ test("go customManager extracts the known module correctly", async () => {
 test("every helm/docker/go entry in lib/version-pins.json is actually referenced by some .ts file", () => {
   const grepPattern = '(helmChart|dockerImage|dockerImageRef|goModule)\\("[a-zA-Z0-9]+"\\)';
   const output = execSync(
-    `grep -rhoE '${grepPattern}' stacks/platform stacks/apps stacks/vps --include="*.ts" | grep -v node_modules | grep -v /sdks/`,
+    `grep -rhoE '${grepPattern}' stacks/platform stacks/apps --include="*.ts" | grep -v node_modules | grep -v /sdks/`,
     { encoding: "utf8" },
   );
   const referencedKeys = new Set(
@@ -106,11 +106,4 @@ test("ntfy image pin is extracted by renovate with a digest", async () => {
   const ntfy = docker.find((m) => m.depName === "binwiederhier/ntfy");
   assert.ok(ntfy, "docker pin binwiederhier/ntfy missing");
   assert.match(ntfy.currentDigest, /^sha256:[0-9a-f]{64}$/);
-});
-
-test("node-exporter image pin is extracted by renovate with a digest", async () => {
-  const docker = await extract("docker");
-  const m = docker.find((d) => d.depName === "prom/node-exporter");
-  assert.ok(m, "docker pin prom/node-exporter missing");
-  assert.match(m.currentDigest, /^sha256:[0-9a-f]{64}$/);
 });

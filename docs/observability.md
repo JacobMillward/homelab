@@ -49,7 +49,6 @@ Not covered: OOMKilled, failed Renovate or CI jobs.
 ## Limits
 
 - ntfy runs in the cluster, so it dies with the cluster. There is no active "homelab is down" page. The app's connection-lost notification is the only signal. Moving ntfy to the VPS later is possible.
-- No linked HAProxy to Traefik traces (TCP passthrough). Correlate by client IP and time.
 
 - The collectors mount only `/proc` and `/sys`, not the host root, so a compromised collector cannot read node secrets. The cost: no filesystem-usage metrics from `host_metrics`. Node disk comes from kubelet stats; the VPS has no disk-usage metric.
 
@@ -57,7 +56,7 @@ Not covered: OOMKilled, failed Renovate or CI jobs.
 
 - MetalLB: metrics are HTTPS behind an auth proxy, and the scrape config has no TLS or token support for it.
 - Pulumi operator (`:8383`) and Longhorn CSI sidecars (need `--http-endpoint`): not enabled.
-- Forgejo has no OpenTelemetry. HAProxy 3.4.4's official image is built without the OTel filter (`-OT` in `haproxy -vv`).
+- Forgejo has no OpenTelemetry.
 - Renovate sends traces from the CI job (`OTEL_*` in `.forgejo/workflows/renovate.yml`).
 
 ## Adding a scrape target

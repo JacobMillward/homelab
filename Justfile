@@ -1,7 +1,7 @@
 # List of stacks to manage
 # Order matters, stacks are initialized and deployed in order
 
-stacks := "talos vps platform apps"
+stacks := "talos platform apps"
 
 # 1Password vault holding the Homelab item. Set HOMELAB_OP_VAULT to use a service-account vault.
 op_vault := env("HOMELAB_OP_VAULT", "Private")
@@ -18,7 +18,7 @@ pulumi STACK *args:
       platform|apps)
         export PULUMI_CONFIG_PASSPHRASE=$(op read "op://{{ op_vault }}/Homelab/Pulumi Passphrase - platform and apps")
         ;;
-      talos|vps)
+      talos)
         export PULUMI_CONFIG_PASSPHRASE=$(op read "op://{{ op_vault }}/Homelab/Pulumi Passphrase")
         ;;
       *)
@@ -79,7 +79,7 @@ destroy STACK="":
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -n "{{ STACK }}" ]; then just pulumi "{{ STACK }}" destroy
-    else for s in apps platform vps talos; do just pulumi "$s" destroy; done; fi
+    else for s in apps platform talos; do just pulumi "$s" destroy; done; fi
 
 # Export kubeconfig to ~/.kube/config
 kubeconfig:
@@ -88,11 +88,6 @@ kubeconfig:
 # Export talosconfig to ~/.talos/config
 talosconfig:
     just pulumi talos stack output talosconfigRaw --show-secrets > ~/.talos/config
-
-# Show latest Flatcar versions by channel
-flatcar-versions:
-    @echo "stable:"; curl -sL https://stable.release.flatcar-linux.net/amd64-usr/current/version.txt | grep FLATCAR_VERSION
-    @echo "beta:";   curl -sL https://beta.release.flatcar-linux.net/amd64-usr/current/version.txt | grep FLATCAR_VERSION
 
 # Resolve an image's digest and write/update its entry in lib/version-pins.json (e.g. `just define-image netbirdRouter netbirdio/netbird:0.67.4`)
 define-image key imageTag:
