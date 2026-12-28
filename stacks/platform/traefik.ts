@@ -155,7 +155,6 @@ export class Traefik extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Wildcard cert for *.${domain} via Let's Encrypt DNS-01
     new k8s.apiextensions.CustomResource(
       "wildcard-cert",
       {
@@ -166,16 +165,13 @@ export class Traefik extends pulumi.ComponentResource {
           secretName: "wildcard-tls",
           privateKey: { algorithm: "ECDSA", size: 256, rotationPolicy: "Always" },
           issuerRef: { name: "letsencrypt-prod", kind: "ClusterIssuer" },
-          // *.${domain} doesn't cover two-level names like
-          // z2m.internal.${domain} or dashboard.internal.${domain} —
-          // wildcards only match one label.
+          // Wildcards match one label, so two-level internal names need their own SAN.
           dnsNames: [`*.${DOMAIN}`, `*.internal.${DOMAIN}`],
         },
       },
       { parent: this },
     );
 
-    // Set the wildcard cert as Traefik's default TLS certificate
     new k8s.apiextensions.CustomResource(
       "default-tls-store",
       {
@@ -293,7 +289,6 @@ export class Traefik extends pulumi.ComponentResource {
       { parent: this, dependsOn: [release] },
     );
 
-    // ClusterIP service for internal apps (NetBird-only, not LAN-reachable)
     const internalSvc = new k8s.core.v1.Service(
       "traefik-internal",
       {

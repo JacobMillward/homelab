@@ -23,19 +23,15 @@ export function configureNetbird(
     opts,
   );
 
-  // Look up the built-in "All" group.
-  // dependsOn ensures this waits for the server and its IngressRoute to
-  // be deployed before making API calls.
+  // The API only answers once the server and its route are up.
   const allGroup = netbird.getGroupOutput({ name: "All" }, opts);
 
-  // Group for the k8s routing peer
   const routerGroup = new netbird.Group(
     "k8s-routers",
     { name: "k8s-routers" },
     opts,
   );
 
-  // Setup key for the routing peer, auto-assigns to k8s-routers group
   const setupKey = new netbird.SetupKey(
     "k8s-router-setup-key",
     {
@@ -48,7 +44,6 @@ export function configureNetbird(
     opts,
   );
 
-  // Network representing the cluster service CIDR
   const k8sNetwork = new netbird.Network(
     "k8s-services",
     {
@@ -128,7 +123,6 @@ export function configureNetbird(
   allow("all-to-cluster-dns-udp", allGroup.apply((g) => g.id), clusterDns, [{ protocol: "udp", ports: ["53"] }]);
   allow("all-to-cluster-dns-tcp", allGroup.apply((g) => g.id), clusterDns, [{ protocol: "tcp", ports: ["53"] }]);
 
-  // Route traffic through the k8s-router peer group
   new netbird.NetworkRouter(
     "k8s-router",
     {
@@ -141,7 +135,6 @@ export function configureNetbird(
     opts,
   );
 
-  // DNS zone for internal-only app subdomains (*.internal.${DOMAIN})
   const zone = new netbird.DnsZone(
     "internal-zone",
     {
@@ -154,8 +147,7 @@ export function configureNetbird(
     opts,
   );
 
-  // Tell peers to resolve internal.${DOMAIN} via CoreDNS (reachable
-  // through the k8s-router peer that advertises 10.96.0.0/12)
+  // Resolves via CoreDNS, reachable through the router peer.
   new netbird.NameserverGroup(
     "k8s-dns",
     {

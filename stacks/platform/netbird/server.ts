@@ -97,7 +97,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Combined NetBird server (management + signal + relay + STUN + embedded Dex)
     this.serverDeployment = new k8s.apps.v1.Deployment(
       "netbird-server",
       {
@@ -183,7 +182,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Dashboard
     new k8s.apps.v1.Deployment(
       "netbird-dashboard",
       {
@@ -270,7 +268,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // TLS certificate via cert-manager
     new k8s.apiextensions.CustomResource(
       "netbird-cert",
       {
@@ -287,8 +284,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Local HTTP route for the Pulumi NetBird provider to reach the API
-    // without depending on public DNS.
+    // Lets the Pulumi NetBird provider reach the API without public DNS.
     const localApiPrivateOnly = new k8s.apiextensions.CustomResource(
       "netbird-local-api-private-only",
       {
@@ -327,10 +323,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this, dependsOn: [localApiPrivateOnly] },
     );
 
-    // Traefik routing - mirrors the official docker-compose Traefik labels from
-    // infrastructure_files/getting-started.sh: gRPC paths use h2c scheme,
-    // HTTP paths (api, oauth2, relay, ws-proxy) use standard HTTP,
-    // dashboard catches everything else at lowest priority.
 
     // Clients behind one NAT share a source IP, so the limit is generous.
     const oauthRateLimitMiddleware = new k8s.apiextensions.CustomResource(
@@ -344,7 +336,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // gRPC (h2c backend for signal + management gRPC)
     new k8s.apiextensions.CustomResource(
       "netbird-grpc-route",
       {
@@ -375,7 +366,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    // Traefik IngressRoute - server HTTP (api, oauth2, relay, websocket)
     new k8s.apiextensions.CustomResource(
       "netbird-backend-route",
       {
@@ -413,10 +403,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this, dependsOn: [oauthRateLimitMiddleware] },
     );
 
-    // Dashboard moves to traefik-internal (mesh-only, no LAN path — same
-    // pattern zigbee2mqtt uses) and gets Authelia's forwardAuth on top,
-    // same as every other app. A same-namespace Middleware, not a
-    // cross-namespace ref — see commit 576ed8f.
+    // Same-namespace Middleware: a cross-namespace ref is not allowed (commit 576ed8f).
     const dashboardAutheliaMiddleware = new k8s.apiextensions.CustomResource(
       "netbird-dashboard-authelia-middleware",
       {

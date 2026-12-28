@@ -118,4 +118,4 @@ Talos and Kubernetes versions are configured in `stacks/talos/Pulumi.homelab.yam
 
 ## Dependency updates
 
-Renovate runs daily from a Forgejo Actions workflow. Helm chart, image and Go module versions live in `lib/version-pins.json`, and Renovate manages them alongside the npm dependencies. It waits 14 days after a release before it proposes one. Patch and minor updates merge automatically for `stacks/platform`, `stacks/apps`, `images/` and the version pins. Updates under `stacks/talos` or `stacks/vps`, and every major update, wait for a manual merge.
+Renovate runs daily from a Forgejo Actions workflow. Helm chart, image and Go module versions live in `lib/version-pins.json`, and Renovate manages them alongside the npm dependencies. It waits 14 days after a release before it proposes one. Patch and minor updates merge automatically for `stacks/platform`, `stacks/apps`, `images/` and the version pins. Updates under `stacks/talos`, and every major update, wait for a manual merge.

@@ -5,11 +5,8 @@ import { PlatformCtx } from "./context";
 const NFS_SERVER = "192.168.0.40";
 
 export interface NfsShare {
-  /** Logical name used as part of the PV name (e.g. "films" -> "synology-films") */
   name: string;
-  /** Absolute path on the NFS server */
   path: string;
-  /** Storage capacity label (informational for NFS). Defaults to "100Ti". */
   capacity?: string;
 }
 
@@ -19,16 +16,8 @@ const DEFAULT_SHARES: NfsShare[] = [
   { name: "music", path: "/volume1/Media/Music" },
 ];
 
-/**
- * Creates static NFS PersistentVolumes for Synology shares.
- *
- * PVs are cluster-scoped. Apps bind to them by creating a PVC with
- * `volumeName: pvName` and `storageClassName: ""`.
- *
- * Longhorn backup target configuration lives in longhorn.ts.
- */
+/** Static NFS PVs for Synology shares; apps bind with `volumeName: pvName` and `storageClassName: ""`. */
 export class Synology extends pulumi.ComponentResource {
-  /** Map of share name to PV name, e.g. { films: "synology-films" } */
   readonly pvNames: Record<string, string>;
 
   constructor(ctx: PlatformCtx, extraShares: NfsShare[] = []) {
