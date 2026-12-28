@@ -18,3 +18,18 @@ test("sets both severity text and number for every pino level", () => {
   }
   assert.equal(statements.length, 12);
 });
+
+test("log bodies lose Subsonic credential parameters before they are stored", () => {
+  const cfg = JSON.parse(buildGatewayCustomConfig());
+  const redact = cfg.processors["transform/redact"];
+  assert.ok(redact, "transform/redact exists");
+  assert.equal(redact.error_mode, "ignore");
+  const statements = redact.log_statements.flatMap((s) => s.statements).join("\n");
+  for (const param of ["apiKey", "t", "s", "p"]) {
+    assert.ok(statements.includes(param), `redacts ${param}`);
+  }
+  assert.ok(!statements.includes("(u|"), "keeps the username parameter");
+  const procs = cfg.service.pipelines["logs/out-default"].processors;
+  assert.ok(procs.indexOf("transform/redact") > procs.indexOf("memory_limiter"));
+  assert.ok(procs.indexOf("transform/redact") < procs.indexOf("transform"), "redacts before HyperDX's own parsing");
+});

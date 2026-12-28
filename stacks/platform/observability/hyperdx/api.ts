@@ -9,6 +9,7 @@ export interface AlertDef {
 
 const gauge = "default.otel_metrics_gauge";
 const sum = "default.otel_metrics_sum";
+const logs = "default.otel_logs";
 const DAY = 86400;
 
 // Every query is 0 when healthy: HyperDX reads an empty window as 0, and an alert fires at >= threshold.
@@ -112,6 +113,21 @@ WHERE MetricName = 'k8s.container.ready' AND $__timeFilter(TimeUnix)
 GROUP BY ts, pod, ResourceAttributes['k8s.container.name']`,
     threshold: 1,
     interval: "15m",
+  },
+  {
+    id: "music-api-rejected",
+    title: "Music API rejected {{value}} requests from {{group}} in the last 5 minutes",
+    note: "A client is hammering the music host or has no valid login. Failed Subsonic logins return HTTP 200 and are not counted here. Open Logs in HyperDX, search for the client address, and consider blocking it in CrowdSec.",
+    sql: `SELECT $__timeInterval(Timestamp) AS ts, JSONExtractString(Body, 'ClientHost') AS client, count() AS rejected
+FROM ${logs}
+WHERE ServiceName = 'traefik'
+  AND JSONExtractString(Body, 'KubernetesIngressRouteNamespace') = 'navidrome'
+  AND JSONExtractString(Body, 'KubernetesIngressRouteName') = 'music'
+  AND JSONExtractInt(Body, 'DownstreamStatus') IN (401, 403, 429)
+  AND $__timeFilter(Timestamp)
+GROUP BY ts, client`,
+    threshold: 200,
+    interval: "5m",
   },
   {
     id: "network-policy-denied",

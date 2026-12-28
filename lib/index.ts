@@ -1,6 +1,6 @@
 export type { Node } from "./types";
 export { POD_CIDR } from "./cluster";
-export { JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "./app-namespaces";
+export { JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "./app-namespaces";
 export { PRIVATE_SOURCE_RANGES } from "./private-ranges";
 export { entryPointsFor } from "./entry-points";
 export type { Visibility } from "./entry-points";
@@ -14,3 +14,6 @@ export type { RegistryTarget, SelfBuiltImageArgs } from "./self-built-image";
 export { HYBRID_TLS_SPEC, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION } from "./tls-policy";
 export { ciliumPolicy, ciliumPolicyArgs, fromTraefik, clusterwidePolicies, KUBE_API_LABEL } from "./network-policy";
 export type { KubeApiAccess, ScrapeTarget, PolicyArgs, PeerRule } from "./network-policy";
+export { ingressRoutes } from "./ingress-routes";
+export type { ApiBypass, RouteArgs } from "./ingress-routes";
+export { MEDIA_UID, MEDIA_GID } from "./media-user";

@@ -53,3 +53,14 @@ test("buildWebhookBody publishes JSON to the ntfy topic with a link back to Hype
   assert.match(body.body, /"message":"\{\{#if \(eq status "firing"\)\}\}Tap for details/);
   assert.match(body.body, /"click":"\{\{link\}\}"/);
 });
+
+test("the music API alert counts rejected Traefik requests for the music route, per client", () => {
+  const a = ALERTS.find((x) => x.id === "music-api-rejected");
+  assert.ok(a, "music-api-rejected alert exists");
+  assert.match(a.sql, /default\.otel_logs/);
+  assert.match(a.sql, /KubernetesIngressRouteNamespace'\) = 'navidrome'/);
+  assert.match(a.sql, /KubernetesIngressRouteName'\) = 'music'/);
+  assert.match(a.sql, /DownstreamStatus'\) IN \(401, 403, 429\)/);
+  assert.match(a.sql, /ClientHost/);
+  assert.ok(!/traefik_service_requests_total/.test(a.sql), "service metrics sit behind the rate limiter");
+});
