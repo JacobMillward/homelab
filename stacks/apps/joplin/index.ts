@@ -34,6 +34,8 @@ export class Joplin extends pulumi.ComponentResource {
           { namespace: "cnpg-system" },
         ],
         egressTo: [{}],
+        // 3.7.6 exits at startup when its clock check cannot reach the NTP pool.
+        egressFqdns: [{ hosts: ["pool.ntp.org", "*.pool.ntp.org"], ports: [{ port: 123, protocol: "UDP" }] }],
       }),
       childOpts,
     );
