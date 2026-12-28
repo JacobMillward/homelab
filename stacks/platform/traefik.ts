@@ -91,8 +91,6 @@ export class Traefik extends pulumi.ComponentResource {
         },
         values: {
           service: {
-            // The NetBird STUN Service shares this address on UDP 3478.
-            annotations: { "metallb.io/allow-shared-ip": "traefik" },
             spec: {
               loadBalancerIP: this.loadBalancerIp,
               // Cluster policy SNATs the client IP once Cilium is the CNI.
