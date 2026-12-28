@@ -12,8 +12,8 @@ importers:
   .:
     devDependencies:
       jsonata:
-        specifier: 2.2.2
-        version: 2.2.2
+        specifier: 2.3.3
+        version: 2.3.3
 
   lib:
     dependencies:
@@ -703,8 +703,8 @@ packages:
     resolution: {integrity: sha512-m+aqu+LwO1O6sIopafj8HUVl5aawITwZQe/yHpMCKjaWBaA/d07B/QdMb3529REftiU+RMMHL3Vlsw3hON7vWg==}
     hasBin: true
 
-  jsonata@2.2.2:
-    resolution: {integrity: sha512-XDFH2PuaAXv0AXJEWwElXbqADmKFGKMLMkFb+qOz0EhjQW2EIJ6pgtordLU+4u3IVERyBfqy6bi6kZKEncvRqA==}
+  jsonata@2.3.3:
+    resolution: {integrity: sha512-F7YHWbFEsv0ar9Azybz7H//PnFeLxlTSPaHymY+UkH1CrF/KxDDFMogQuuTPzdkrn9fku/NI9K0K6rk3gb0tVQ==}
     engines: {node: '>= 8'}
 
   lodash.camelcase@4.3.0:
@@ -1556,7 +1556,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  jsonata@2.2.2: {}
+  jsonata@2.3.3: {}
 
   lodash.camelcase@4.3.0: {}
 
