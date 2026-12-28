@@ -217,7 +217,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         { namespace: "observability", ports: [{ port: 4317 }, { port: 4318 }] },
         { namespace: "longhorn-system", ports: [{ port: 9500 }] },
       ],
-      egressEntities: [{ entities: ["host", "remote-node"], ports: [{ port: 10250 }] }],
+      egressEntities: [{ entities: ["host", "remote-node"], ports: [{ port: 10250 }, { port: 9965 }] }],
     });
 
     kubeApi("external-secrets", "webhook");
