@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, PRIVATE_SOURCE_RANGES } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, lbIpAnnotation, PRIVATE_SOURCE_RANGES } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -170,10 +170,13 @@ export class NetbirdServer extends pulumi.ComponentResource {
     new k8s.core.v1.Service(
       "netbird-stun",
       {
-        metadata: { name: "netbird-stun", namespace: this.namespace.metadata.name },
+        metadata: {
+          name: "netbird-stun",
+          namespace: this.namespace.metadata.name,
+          annotations: lbIpAnnotation(config.require("netbirdStunIp")),
+        },
         spec: {
           type: "LoadBalancer",
-          loadBalancerIP: config.require("netbirdStunIp"),
           externalTrafficPolicy: "Local",
           selector: { app: "netbird-server" },
           ports: [{ name: "stun", port: 3478, targetPort: 3478, protocol: "UDP" }],

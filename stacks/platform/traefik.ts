@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
+import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -91,8 +91,8 @@ export class Traefik extends pulumi.ComponentResource {
         },
         values: {
           service: {
+            annotations: lbIpAnnotation(this.loadBalancerIp),
             spec: {
-              loadBalancerIP: this.loadBalancerIp,
               // Cluster policy SNATs the client IP once Cilium is the CNI.
               externalTrafficPolicy: "Local",
             },
@@ -322,10 +322,9 @@ export class Traefik extends pulumi.ComponentResource {
     new k8s.core.v1.Service(
       "traefik-direct",
       {
-        metadata: { name: "traefik-direct", namespace: ns.metadata.name },
+        metadata: { name: "traefik-direct", namespace: ns.metadata.name, annotations: lbIpAnnotation(TRAEFIK_PUBLIC_IP) },
         spec: {
           type: "LoadBalancer",
-          loadBalancerIP: TRAEFIK_PUBLIC_IP,
           externalTrafficPolicy: "Local",
           selector: helmSvc.spec.selector,
           ports: [{ name: "direct", port: 443, targetPort: 8445 }],

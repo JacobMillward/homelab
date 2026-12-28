@@ -73,7 +73,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       );
 
     // These namespaces need only the shared rules, so they have no policy of their own.
-    kubeApi("metallb-system", "webhook");
     kubeApi("kubelet-serving-cert-approver", "client");
 
     kubeApi("cert-manager", "webhook");
