@@ -86,6 +86,9 @@ export class NetbirdRouter extends pulumi.ComponentResource {
                       name: "NB_LOG_LEVEL",
                       value: "info",
                     },
+                    // Permissive: peers below 0.85 stay classical. Strict would cut them off.
+                    { name: "NB_ENABLE_PQ_MLKEM", value: "true" },
+                    { name: "NB_PQ_MLKEM_STRICT", value: "false" },
                   ],
                   securityContext: {
                     capabilities: {
