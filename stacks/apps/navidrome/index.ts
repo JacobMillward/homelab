@@ -6,6 +6,7 @@ import {
 import { AppCtx } from "../app";
 
 const PORT = 4533;
+const LOGIN_BACKGROUND = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 export class Navidrome extends pulumi.ComponentResource {
   constructor(ctx: AppCtx) {
@@ -19,7 +20,15 @@ export class Navidrome extends pulumi.ComponentResource {
     // Ingress from Traefik only. Egress stays default-deny apart from the clusterwide DNS rule.
     new k8s.apiextensions.CustomResource(
       "navidrome-policy",
-      ciliumPolicyArgs(ns.metadata.name, { name: "default", ingressFrom: [fromTraefik(PORT)] }),
+      ciliumPolicyArgs(ns.metadata.name, {
+        name: "default",
+        ingressFrom: [fromTraefik(PORT)],
+        // Artist images and bios come from the keyless Deezer and ListenBrainz agents.
+        egressFqdns: [{
+          hosts: ["api.deezer.com", "*.dzcdn.net", "api.listenbrainz.org", "labs.api.listenbrainz.org"],
+          ports: [{ port: 443 }],
+        }],
+      }),
       childOpts,
     );
 
@@ -86,8 +95,13 @@ export class Navidrome extends pulumi.ComponentResource {
                     // NFS gives no file events, so scan hourly instead.
                     { name: "ND_SCANNER_WATCHERWAIT", value: "0" },
                     { name: "ND_SCANNER_SCHEDULE", value: "0 * * * *" },
-                    { name: "ND_ENABLEEXTERNALSERVICES", value: "false" },
+                    { name: "ND_ENABLEEXTERNALSERVICES", value: "true" },
+                    { name: "ND_AGENTS", value: "deezer,listenbrainz" },
+                    // Last.fm needs a paid Pro key for metadata, and the usage report stays off.
+                    { name: "ND_LASTFM_ENABLED", value: "false" },
                     { name: "ND_ENABLEINSIGHTSCOLLECTOR", value: "false" },
+                    // The default login background is fetched from Unsplash.
+                    { name: "ND_UILOGINBACKGROUNDURL", value: LOGIN_BACKGROUND },
                   ],
                   volumeMounts: [
                     { name: "data", mountPath: "/data" },
