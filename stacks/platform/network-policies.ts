@@ -238,7 +238,12 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     policy("pulumi-operator", "manager", {
       selector: { matchLabels: PKO_MANAGER },
       ingressFrom: [{ pods: PKO_WORKSPACE, ports: [{ port: 9090 }] }],
-      egressTo: [{ pods: PKO_WORKSPACE, ports: [{ port: 50051 }] }],
+      egressTo: [
+        { pods: PKO_WORKSPACE, ports: [{ port: 50051 }] },
+        // The manager resolves each commit through the public Git name.
+        { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }] },
+      ],
+      egressFqdns: [{ hosts: [`git.${DOMAIN}`], ports: [{ port: 443 }] }],
     });
     policy("pulumi-operator", "workspace", {
       selector: { matchLabels: PKO_WORKSPACE },
