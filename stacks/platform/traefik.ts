@@ -15,6 +15,9 @@ const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
 // Runs on every request to the public entry point, so a new public route needs no wiring of its own.
 const CROWDSEC_ENTRY_MIDDLEWARE = "traefik-crowdsec-bouncer@kubernetescrd";
 
+// The default 60s covers the whole request body, which resets NetBird's gRPC streams and large uploads. A string, as the chart drops a numeric 0.
+const NO_READ_TIMEOUT = { respondingTimeouts: { readTimeout: "0" } };
+
 export interface TraefikArgs {
   crowdsecBouncerApiKey: pulumi.Input<string>;
   cloudflareApiToken: pulumi.Input<string>;
@@ -142,10 +145,12 @@ export class Traefik extends pulumi.ComponentResource {
           ports: {
             websecure: {
               asDefault: true,
+              transport: NO_READ_TIMEOUT,
             },
             // Internal routes. Only traefik-internal targets it, so no LoadBalancer serves them.
             mesh: {
               port: 8446,
+              transport: NO_READ_TIMEOUT,
               expose: { default: false },
               protocol: "TCP",
               http: { tls: { enabled: true } },
@@ -153,6 +158,7 @@ export class Traefik extends pulumi.ComponentResource {
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
               port: 8445,
+              transport: NO_READ_TIMEOUT,
               expose: { default: false },
               exposedPort: 443,
               protocol: "TCP",
