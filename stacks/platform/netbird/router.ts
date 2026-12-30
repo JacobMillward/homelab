@@ -86,6 +86,8 @@ export class NetbirdRouter extends pulumi.ComponentResource {
                       name: "NB_LOG_LEVEL",
                       value: "info",
                     },
+                    // NetBird's DNS would answer the server's name with the WAN address, which pods can't reach over TCP.
+                    { name: "NB_DISABLE_DNS", value: "true" },
                     // Permissive until the Android app is on 0.85+; strict cuts off peers without ML-KEM.
                     { name: "NB_ENABLE_PQ_MLKEM", value: "true" },
                     { name: "NB_PQ_MLKEM_STRICT", value: "false" },
