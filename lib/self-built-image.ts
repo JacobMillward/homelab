@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as command from "@pulumi/command";
 import * as path from "path";
 import { imageTag } from "./image-tag";
-import { TRAEFIK_IP } from "./network";
+import { TRAEFIK_MESH_IP } from "./network";
 
 export interface RegistryTarget {
   // Must resolve on the nodes themselves: kubelet pulls images using the node's
@@ -41,7 +41,7 @@ set -euo pipefail
 ACCEPT='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json'
 # Pinning the address sidesteps DNS entirely, which otherwise resolves
 # differently from a laptop (NetBird), a pod (CoreDNS) and a node (/etc/hosts).
-RESOLVE="--resolve \${PUSH_HOST}:443:${TRAEFIK_IP}"
+RESOLVE="--resolve \${PUSH_HOST}:443:${TRAEFIK_MESH_IP}"
 
 # Traefik only routes to the registry once its pod is ready, so retry the
 # readiness endpoint rather than the manifest. That keeps a 404 below meaning

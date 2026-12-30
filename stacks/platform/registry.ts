@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
 import * as bcrypt from "bcryptjs";
-import { dockerImage, serviceNameAnnotation, entryPointsFor, PRIVATE_SOURCE_RANGES, ciliumPolicyArgs, fromTraefik } from "homelab-lib";
+import { dockerImage, serviceNameAnnotation, entryPointsFor, ciliumPolicyArgs, fromTraefik } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 export interface RegistryArgs {
@@ -171,17 +171,6 @@ export class Registry extends pulumi.ComponentResource {
 
     this.pushHost = pulumi.output(`registry.internal.${args.domain}`);
 
-    const registryPrivateOnly = new k8s.apiextensions.CustomResource(
-      "registry-private-only",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "private-only", namespace: this.namespace.metadata.name },
-        spec: { ipAllowList: { sourceRange: PRIVATE_SOURCE_RANGES } },
-      },
-      childOpts,
-    );
-
     new k8s.apiextensions.CustomResource(
       "registry-route",
       {
@@ -195,13 +184,12 @@ export class Registry extends pulumi.ComponentResource {
               match: `Host(\`registry.internal.${args.domain}\`)`,
               kind: "Rule",
               services: [{ name: svc.metadata.name, port: 5000 }],
-              middlewares: [{ name: "private-only" }],
             },
           ],
           tls: {},
         },
       },
-      { ...childOpts, dependsOn: [registryPrivateOnly] },
+      childOpts,
     );
   }
 }

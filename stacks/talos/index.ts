@@ -3,7 +3,7 @@ import * as path from "path";
 import * as pulumi from "@pulumi/pulumi";
 import * as talos from "@pulumiverse/talos";
 import * as command from "@pulumi/command";
-import { Node, DOMAIN, TRAEFIK_IP } from "homelab-lib";
+import { Node, DOMAIN, TRAEFIK_MESH_IP } from "homelab-lib";
 
 const config = new pulumi.Config();
 const clusterName = config.require("clusterName");
@@ -67,7 +67,7 @@ for (const mt of machineTypes) {
         `machine:
   network:
     extraHostEntries:
-      - ip: ${TRAEFIK_IP}
+      - ip: ${TRAEFIK_MESH_IP}
         aliases:
           - registry.internal.${DOMAIN}`,
         // Breaks DNS under Cilium eBPF host routing (Cilium Helm docs, cilium#35153), with or without BPF masquerade.

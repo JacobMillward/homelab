@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { helmChart, serviceNameAnnotation, entryPointsFor, PRIVATE_SOURCE_RANGES } from "homelab-lib";
+import { helmChart, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 import { Agent } from "./agent";
@@ -222,17 +222,6 @@ export class Observability extends pulumi.ComponentResource {
       { ...childOpts, dependsOn: [release] },
     );
 
-    const hyperdxApiPrivateOnly = new k8s.apiextensions.CustomResource(
-      "hyperdx-api-private-only",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "private-only", namespace: namespace },
-        spec: { ipAllowList: { sourceRange: PRIVATE_SOURCE_RANGES } },
-      },
-      childOpts,
-    );
-
     new k8s.apiextensions.CustomResource(
       "hyperdx-api-route",
       {
@@ -246,13 +235,12 @@ export class Observability extends pulumi.ComponentResource {
               match: `Host(\`hyperdx.internal.${args.domain}\`) && PathPrefix(\`/api/v2\`)`,
               kind: "Rule",
               services: [{ name: apiService.metadata.name, port: 8000 }],
-              middlewares: [{ name: "private-only" }],
             },
           ],
           tls: {},
         },
       },
-      { ...childOpts, dependsOn: [apiService, hyperdxApiPrivateOnly] },
+      { ...childOpts, dependsOn: [apiService] },
     );
 
     this.release = release;

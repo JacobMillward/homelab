@@ -1,6 +1,6 @@
 export type Visibility = "public" | "internal";
 
-// "direct" is the entry point behind the WAN forward; internal routes must never be on it.
+// "direct" is behind the WAN forward and "websecure" is on the LAN; internal routes must be on neither.
 export function entryPointsFor(v: Visibility): string[] {
-  return v === "public" ? ["websecure", "direct"] : ["websecure"];
+  return v === "public" ? ["websecure", "direct"] : ["mesh"];
 }

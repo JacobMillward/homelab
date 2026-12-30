@@ -68,7 +68,7 @@ graph TB
 
 **Forgejo** serves git over HTTPS only. SSH is disabled, so there is no SSH port, host key or SSH CrowdSec path.
 
-**Mesh-only apps** live under `*.internal.millward-yuan.net` and are reachable only through NetBird. The [NetBird README](stacks/platform/netbird/README.md) covers the mesh DNS, relay and authentication setup.
+**Mesh-only apps** live under `*.internal.millward-yuan.net` and are reachable only through NetBird. Their routes listen on the `mesh` Traefik entry point, which only the `traefik-internal` ClusterIP reaches. The [NetBird README](stacks/platform/netbird/README.md) covers the mesh DNS, relay and authentication setup.
 
 ## Prerequisites
 

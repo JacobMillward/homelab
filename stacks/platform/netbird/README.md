@@ -20,7 +20,8 @@ gRPC paths, plain HTTP for `/api`, `/oauth2`, `/relay`, and `/ws-proxy/`.
 each client's real source address, and the gateway forwards UDP 3478 to it.
 
 **Mesh-only services** live under `*.internal.millward-yuan.net`. A NetBird DNS
-zone resolves those names to the `traefik-internal` ClusterIP, which is only
+zone resolves those names to the `traefik-internal` ClusterIP, which targets
+the `mesh` entry point. It is only
 reachable through the `netbird-router` peer that advertises the cluster service
 CIDR (10.96.0.0/12) with masquerading. There is no LAN or public path to them.
 The NetBird dashboard sits here behind Authelia's forwardAuth middleware. The

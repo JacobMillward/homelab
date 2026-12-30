@@ -1,10 +1,9 @@
 export type { Node } from "./types";
 export { POD_CIDR } from "./cluster";
 export { JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "./app-namespaces";
-export { PRIVATE_SOURCE_RANGES } from "./private-ranges";
 export { entryPointsFor } from "./entry-points";
 export type { Visibility } from "./entry-points";
-export { DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, LB_POOL, lbIpAnnotation } from "./network";
+export { DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, TRAEFIK_MESH_IP, LB_POOL, lbIpAnnotation } from "./network";
 export { helmChart, helmRepoHosts, dockerImage, dockerImageRef, goModule } from "./versions";
 export type { HelmChartRef, DockerImageRef, GoModuleRef } from "./versions";
 export { imageTag } from "./image-tag";

@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "homelab-lib";
+import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, TRAEFIK_MESH_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -140,6 +140,13 @@ export class Traefik extends pulumi.ComponentResource {
           ports: {
             websecure: {
               asDefault: true,
+            },
+            // Internal routes. Only traefik-internal targets it, so no LoadBalancer serves them.
+            mesh: {
+              port: 8446,
+              expose: { default: false },
+              protocol: "TCP",
+              http: { tls: { enabled: true } },
             },
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
@@ -306,13 +313,17 @@ export class Traefik extends pulumi.ComponentResource {
         },
         spec: {
           type: "ClusterIP",
+          clusterIP: TRAEFIK_MESH_IP,
           selector: helmSvc.spec.selector,
-          ports: [{ name: "websecure", port: 443, targetPort: 8443 }],
+          ports: [{ name: "websecure", port: 443, targetPort: 8446 }],
         },
       },
       {
         parent: this,
         dependsOn: [release],
+        // clusterIP is immutable and the Service name is fixed.
+        replaceOnChanges: ["spec.clusterIP"],
+        deleteBeforeReplace: true,
       },
     );
 
