@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
-import { DOMAIN, TRAEFIK_IP, RegistryTarget, selfBuiltImage, serviceNameAnnotation } from "homelab-lib";
+import { DOMAIN, TRAEFIK_IP, TRAEFIK_MESH_IP, RegistryTarget, selfBuiltImage, serviceNameAnnotation } from "homelab-lib";
 
 export interface RunnerArgs {
   namespace: pulumi.Output<string>;
@@ -87,7 +87,10 @@ server:
               // Pods resolve through CoreDNS, which never sees the node's
               // /etc/hosts, so the talos entry for the registry misses here.
               // Jobs also get Forgejo's public name as their server URL.
-              hostAliases: [{ ip: TRAEFIK_IP, hostnames: [`registry.internal.${DOMAIN}`, `git.${DOMAIN}`] }],
+              hostAliases: [
+                { ip: TRAEFIK_MESH_IP, hostnames: [`registry.internal.${DOMAIN}`] },
+                { ip: TRAEFIK_IP, hostnames: [`git.${DOMAIN}`] },
+              ],
               volumes: [
                 { name: "config", secret: { secretName: configSecret.metadata.name } },
                 { name: "data", emptyDir: {} },

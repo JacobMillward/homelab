@@ -92,7 +92,17 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     kubeApi("traefik", "client");
     policy("traefik", "default", {
-      ingressEntities: [{ entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8445 }] }],
+      ingressEntities: [
+        { entities: ["world", "cluster", "host", "remote-node"], ports: [{ port: 8000 }, { port: 8443 }, { port: 8445 }] },
+        // The node pulls images through the mesh entry point.
+        { entities: ["host"], ports: [{ port: 8446 }] }],
+      // NetBird peers arrive as the router pod.
+      ingressFrom: [
+        { namespace: "netbird", pods: { app: "netbird-router" }, ports: [{ port: 8446 }] },
+        { namespace: "forgejo", pods: { app: "forgejo-runner" }, ports: [{ port: 8446 }] },
+        { namespace: "forgejo", pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 8446 }] },
+        { namespace: "pulumi-operator", pods: { "auto.pulumi.com/component": "workspace" }, ports: [{ port: 8446 }] },
+      ],
       // Traefik downloads the CrowdSec plugin at start.
       egressFqdns: [{ hosts: ["plugins.traefik.io"], ports: [{ port: 443 }] }],
       egressTo: [
@@ -154,7 +164,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         selector: { matchLabels: { app } },
         egressTo: [
           { pods: { app: "forgejo" }, ports: [{ port: 3000 }] },
-          { namespace: "traefik", ports: [{ port: 8443 }] },
+          { namespace: "traefik", ports: [{ port: 8443 }, { port: 8446 }] },
           { namespace: "registry", ports: [{ port: 5000 }] },
           { namespace: "ntfy", ports: [{ port: 8080 }] },
           { namespace: "otel-agent", ports: [{ port: 4317 }, { port: 4318 }] },
@@ -251,7 +261,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       ingressFrom: [{ pods: PKO_MANAGER, ports: [{ port: 50051 }] }],
       egressTo: [
         { pods: PKO_MANAGER, ports: [{ port: 9090 }] },
-        { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }] },
+        { namespace: "traefik", ports: [{ port: 8000 }, { port: 8443 }, { port: 8446 }] },
       ],
       egressCidrs: [{ cidr: NAS, ports: [{ port: 3900 }] }],
       egressFqdns: [{
