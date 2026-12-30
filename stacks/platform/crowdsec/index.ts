@@ -72,7 +72,7 @@ export class CrowdSec extends pulumi.ComponentResource {
           container_runtime: "containerd",
           agent: {
             env: [
-              { name: "COLLECTIONS", value: collectionsEnv(["crowdsecurity/traefik", "LePresidente/gitea"]) },
+              { name: "COLLECTIONS", value: collectionsEnv(["crowdsecurity/traefik", "LePresidente/gitea", "LePresidente/authelia"]) },
               { name: "PARSERS", value: "crowdsecurity/geoip-enrich" },
             ],
             acquisition: [
@@ -86,6 +86,12 @@ export class CrowdSec extends pulumi.ComponentResource {
                 namespace: "forgejo",
                 podName: "forgejo-*",
                 program: "gitea",
+                poll_without_inotify: true,
+              },
+              {
+                namespace: "authelia",
+                podName: "authelia-*",
+                program: "authelia",
                 poll_without_inotify: true,
               },
             ],

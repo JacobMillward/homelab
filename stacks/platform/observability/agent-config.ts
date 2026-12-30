@@ -49,6 +49,7 @@ export function buildAgentCollectorConfig(args: AgentConfigArgs): string {
     "transform/event_severity",
     "filter/empty_logs",
     "filter/clickhouse_noise",
+    "filter/traefik_access_copy",
     "batch",
   ];
 
@@ -131,6 +132,13 @@ export function buildAgentCollectorConfig(args: AgentConfigArgs): string {
           error_mode: "ignore",
           logs: {
             log_record: ['resource.attributes["k8s.container.name"] == "clickhouse-server" and not IsMatch(body, "<(Error|Warning|Fatal|Critical)>")'],
+          },
+        },
+        // Access logs already arrive over OTLP; the console copy exists for CrowdSec.
+        "filter/traefik_access_copy": {
+          error_mode: "ignore",
+          logs: {
+            log_record: ['resource.attributes["k8s.namespace.name"] == "traefik" and IsMatch(body, "\\\"RequestMethod\\\"")'],
           },
         },
         batch: {},

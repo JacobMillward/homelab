@@ -104,6 +104,8 @@ export class Traefik extends pulumi.ComponentResource {
             kubernetesCRD: { namespaces: ROUTED_NAMESPACES },
             kubernetesIngress: { enabled: false },
           },
+          // CrowdSec reads the container log, which OTLP export turns off by default.
+          additionalArguments: ["--accesslog.dualoutput=true"],
           experimental: {
             otlpLogs: true,
             plugins: {
