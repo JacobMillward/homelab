@@ -30,8 +30,7 @@ export function setupNetbird(args: NetbirdArgs) {
     forwardAuthSpec,
   });
 
-  // Traefik's LAN IP over HTTP avoids depending on public DNS.
-  const managementUrl = `http://${traefikIp}`;
+  const managementUrl = `https://netbird.${DOMAIN}`;
   const pat = config.requireSecret("netbirdPat");
 
   const nbProvider = new netbird.Provider("netbird", {
@@ -41,7 +40,7 @@ export function setupNetbird(args: NetbirdArgs) {
 
   const nbConfig = configureNetbird(
     nbProvider,
-    [server.serverDeployment, server.localApiRoute],
+    [server.serverDeployment, server.apiRoute],
     { clientId: netbirdOidcClientId, clientSecret: netbirdOidcClientSecret },
     traefikInternalIp,
     "jacob-laptop",
@@ -112,7 +111,7 @@ export function setupNetbird(args: NetbirdArgs) {
 
   return {
     dnsZoneId: nbConfig.dnsZoneId,
-    managementUrl: `https://netbird.${DOMAIN}`,
+    managementUrl,
     pat,
     registryDns,
   };

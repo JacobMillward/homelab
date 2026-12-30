@@ -28,9 +28,8 @@ image registry sits here too and uses its own htpasswd auth for pushes. A
 `NameserverGroup` points peers at CoreDNS (10.96.0.10) for that domain, routed
 the same way.
 
-**Bootstrap access** uses its own IngressRoute on the `web` entrypoint. The
-Pulumi NetBird provider talks to the API over HTTP at Traefik's LAN IP, so it
-does not depend on public DNS. A private-only allow list guards it.
+**Pulumi access** uses the public API at `https://netbird.millward-yuan.net`.
+Inside the house the gateway answers that name with Traefik's LAN IP.
 
 ### Authentication
 

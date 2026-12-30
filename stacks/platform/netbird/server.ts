@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, lbIpAnnotation, PRIVATE_SOURCE_RANGES } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, lbIpAnnotation } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -14,7 +14,7 @@ export interface NetbirdServerArgs {
 export class NetbirdServer extends pulumi.ComponentResource {
   readonly namespace: k8s.core.v1.Namespace;
   readonly serverDeployment: k8s.apps.v1.Deployment;
-  readonly localApiRoute: k8s.apiextensions.CustomResource;
+  readonly apiRoute: k8s.apiextensions.CustomResource;
 
   constructor(ctx: PlatformCtx, args: NetbirdServerArgs) {
     super("platform:netbird:Server", "netbird-server", {}, {
@@ -288,45 +288,6 @@ export class NetbirdServer extends pulumi.ComponentResource {
     );
 
     // Lets the Pulumi NetBird provider reach the API without public DNS.
-    const localApiPrivateOnly = new k8s.apiextensions.CustomResource(
-      "netbird-local-api-private-only",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "private-only", namespace: this.namespace.metadata.name },
-        spec: { ipAllowList: { sourceRange: PRIVATE_SOURCE_RANGES } },
-      },
-      { parent: this },
-    );
-
-    this.localApiRoute = new k8s.apiextensions.CustomResource(
-      "netbird-local-api-route",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "IngressRoute",
-        metadata: { name: "netbird-local-api", namespace: this.namespace.metadata.name },
-        spec: {
-          entryPoints: ["web"],
-          routes: [
-            {
-              match: "PathPrefix(`/api`)",
-              kind: "Rule",
-              services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "private-only" }],
-            },
-            {
-              match: "PathPrefix(`/oauth2`)",
-              kind: "Rule",
-              services: [{ name: serverSvc.metadata.name, port: 80 }],
-              middlewares: [{ name: "private-only" }],
-            },
-          ],
-        },
-      },
-      { parent: this, dependsOn: [localApiPrivateOnly] },
-    );
-
-
     // Clients behind one NAT share a source IP, so the limit is generous.
     const oauthRateLimitMiddleware = new k8s.apiextensions.CustomResource(
       "netbird-oauth-ratelimit-middleware",
@@ -369,7 +330,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       { parent: this },
     );
 
-    new k8s.apiextensions.CustomResource(
+    this.apiRoute = new k8s.apiextensions.CustomResource(
       "netbird-backend-route",
       {
         apiVersion: "traefik.io/v1alpha1",

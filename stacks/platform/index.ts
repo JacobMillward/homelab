@@ -82,9 +82,11 @@ const netbirdOidc = createOidcClient("netbird", {
   redirectUris: [`https://netbird.${DOMAIN}/oauth2/callback`],
   userinfoSignedResponseAlg: "none",
   claimsPolicy: ID_TOKEN_PROFILE_POLICY,
+  authorizationPolicy: "two_factor",
 });
 const forgejoOidc = createOidcClient("forgejo", {
   redirectUris: [`https://git.${DOMAIN}/user/oauth2/${FORGEJO_AUTH_SOURCE_NAME}/callback`],
+  authorizationPolicy: "two_factor",
 });
 
 const authelia = new Authelia(ctx, {
