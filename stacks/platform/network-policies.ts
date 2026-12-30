@@ -193,15 +193,14 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       selector: { matchLabels: { app: "netbird-router" } },
       ingressEntities: [{ entities: ["world"], ports: [{ port: 51820, protocol: "UDP" }] }],
       egressTo: [{ pods: { app: "netbird-server" }, ports: [{ port: 80 }, { port: 3478, protocol: "UDP" }] }],
-      egressFqdns: [
-        { hosts: [`netbird.${DOMAIN}`], ports: [{ port: 443 }, { port: 3478, protocol: "UDP" }] },
-      ],
       egressCidrs: ["9.9.9.9/32", "149.112.112.112/32"].map((cidr) => ({
         cidr,
         dns: true,
         ports: [{ port: 53, protocol: "UDP" as const }, { port: 53 }],
       })),
       egressEntities: [
+        // Not an FQDN rule: NetBird caches the server's address, so Cilium never relearns it after a disconnect.
+        { entities: ["world"], ports: [{ port: 443 }, { port: 3478, protocol: "UDP" }] },
         { entities: ["world"], ports: [{ port: 1024, endPort: 65535, protocol: "UDP" }] },
         // Peers reach the service network through this pod, and NetBird ACLs decide what.
         { entities: ["cluster"] },
