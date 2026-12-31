@@ -4,8 +4,7 @@ import { buildHomepageConfig } from "./config.ts";
 
 const args = {
   groups: ["Media", "Home", "Infrastructure", "Network", "Other"],
-  statics: [{ name: "NAS", group: "Network", weight: 40, icon: "/icons/synology.svg", href: "https://nas.example" }],
-  widgets: [{ name: "ntfy", href: "https://ntfy.example", icon: "/icons/ntfy.svg", config: { type: "ntfy", url: "http://ntfy" } }],
+  statics: [{ name: "NAS", group: "Network", weight: 40, icon: "/icons/synology.svg", href: "https://nas.example", widget: { type: "x" } }],
   longhornUrl: "http://longhorn",
   css: "body{}",
 };
@@ -19,13 +18,11 @@ test("every file Homepage would otherwise try to create is present", () => {
   );
 });
 
-test("Apps groups come first, Other is unheaded, and Health has its own tab", () => {
+test("there are no tabs, and Other is unheaded and last", () => {
   const { layout } = read("settings");
-  assert.deepEqual(Object.keys(layout), ["Media", "Home", "Infrastructure", "Network", "Other", "Services"]);
-  for (const g of args.groups) assert.equal(layout[g].tab, "Apps");
+  assert.deepEqual(Object.keys(layout), args.groups);
+  assert.ok(Object.values(layout).every((g) => g.tab === undefined));
   assert.equal(layout.Other.header, false);
-  assert.equal(layout.Services.tab, "Health");
-  assert.equal(layout.Services.header, false);
 });
 
 test("nothing calls out to third parties", () => {
@@ -41,13 +38,14 @@ test("discovery reads IngressRoutes only, in cluster", () => {
   assert.deepEqual(read("kubernetes"), { mode: "cluster", traefik: true, ingress: false });
 });
 
-test("statics keep their group and widget cards go to the Health group", () => {
-  const services = read("services");
-  const group = (name) => services.find((g) => name in g)[name];
-  assert.deepEqual(group("Network"), [{ NAS: { weight: 40, icon: "/icons/synology.svg", href: "https://nas.example" } }]);
-  assert.equal(group("Services")[0].ntfy.widget.type, "ntfy");
+test("statics keep their group and widget", () => {
+  assert.deepEqual(read("services"), [
+    { Network: [{ NAS: { weight: 40, icon: "/icons/synology.svg", href: "https://nas.example", widget: { type: "x" } } }] },
+  ]);
 });
 
-test("the top strip shows the cluster and its storage", () => {
-  assert.deepEqual(read("widgets").flatMap(Object.keys), ["kubernetes", "longhorn"]);
+test("the top strip shows the cluster once, and its storage", () => {
+  const [kubernetes, longhorn] = read("widgets");
+  assert.equal(kubernetes.kubernetes.nodes.show, false);
+  assert.ok(longhorn.longhorn);
 });

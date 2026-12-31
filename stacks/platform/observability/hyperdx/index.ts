@@ -1,6 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import { ALERTS } from "./api";
-import { HyperdxAlert, HyperdxWebhook } from "./resources";
+import { HyperdxAlert, HyperdxDashboard, HyperdxWebhook } from "./resources";
+import { HEALTH_DASHBOARD, buildDashboardBody } from "./health";
 
 export interface HyperdxConfigArgs {
   endpoint: pulumi.Input<string>;
@@ -11,6 +12,8 @@ export interface HyperdxConfigArgs {
 }
 
 export class HyperdxConfig extends pulumi.ComponentResource {
+  readonly healthDashboardId: pulumi.Output<string>;
+
   constructor(name: string, args: HyperdxConfigArgs, opts?: pulumi.ComponentResourceOptions) {
     super("platform:observability:HyperdxConfig", name, {}, opts);
     const childOpts = { parent: this };
@@ -21,6 +24,13 @@ export class HyperdxConfig extends pulumi.ComponentResource {
       { client, name: "ntfy", url: args.webhookUrl, token: args.webhookToken, topic: args.topic },
       childOpts,
     );
+
+    this.healthDashboardId = new HyperdxDashboard(
+      "health-dashboard",
+      // The provider fills in the connection id.
+      { client, def: buildDashboardBody(HEALTH_DASHBOARD, "") },
+      childOpts,
+    ).dashboardId;
 
     for (const def of ALERTS) {
       new HyperdxAlert(

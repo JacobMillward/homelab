@@ -7,20 +7,18 @@ export interface Card {
   namespace?: string;
   app?: string;
   podSelector?: string;
+  widget?: Record<string, string>;
 }
 
 export type Tile = Card & { group: string };
-export type Widget = Card & { config: Record<string, string> };
 
 export interface HomepageConfigArgs {
   groups: string[];
   statics: Tile[];
-  widgets: Widget[];
   longhornUrl: string;
   css: string;
 }
 
-const HEALTH_GROUP = "Services";
 const UNHEADED = "Other";
 
 // JSON is valid YAML, so no YAML library is needed.
@@ -28,10 +26,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2);
 const entry = ({ name, ...rest }: Card) => ({ [name]: rest });
 
 export function buildHomepageConfig(a: HomepageConfigArgs): Record<string, string> {
-  const layout = Object.fromEntries([
-    ...a.groups.map((g) => [g, { tab: "Apps", ...(g === UNHEADED && { header: false }) }]),
-    [HEALTH_GROUP, { tab: "Health", header: false, style: "row", columns: 3 }],
-  ]);
+  const layout = Object.fromEntries(a.groups.map((g) => [g, g === UNHEADED ? { header: false } : {}]));
 
   const settings = {
     title: "home",
@@ -47,17 +42,14 @@ export function buildHomepageConfig(a: HomepageConfigArgs): Record<string, strin
     layout,
   };
 
-  const statics = a.groups
+  const services = a.groups
     .map((g) => ({ [g]: a.statics.filter((s) => s.group === g).map(({ group, ...card }) => entry(card)) }))
     .filter((g) => Object.values(g)[0].length);
-  const services = [
-    ...statics,
-    { [HEALTH_GROUP]: a.widgets.map(({ config, ...card }) => ({ [card.name]: { ...Object.values(entry(card))[0], widget: config } })) },
-  ];
 
   const usage = { show: true, cpu: true, memory: true, showLabel: true };
   const widgets = [
-    { kubernetes: { cluster: { ...usage, label: "cluster" }, nodes: usage } },
+    // One node, so per-node figures would repeat the cluster.
+    { kubernetes: { cluster: { ...usage, label: "cluster" }, nodes: { show: false } } },
     { longhorn: { total: true, nodes: false } },
   ];
 

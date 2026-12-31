@@ -104,7 +104,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         { namespace: "forgejo", pods: { app: "forgejo-runner" }, ports: [{ port: 8446 }] },
         { namespace: "forgejo", pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 8446 }] },
         { namespace: "pulumi-operator", pods: { "auto.pulumi.com/component": "workspace" }, ports: [{ port: 8446 }] },
-        { namespace: "homepage", pods: { app: "homepage" }, ports: [{ port: 8447 }] },
       ],
       // Traefik downloads the CrowdSec plugin at start.
       egressFqdns: [{ hosts: ["plugins.traefik.io"], ports: [{ port: 443 }] }],
@@ -210,9 +209,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
     policy("homepage", "default", {
       ingressFrom: [fromTraefik(3000)],
       egressTo: [
-        { namespace: "traefik", ports: [{ port: 8447 }] },
         { namespace: "forgejo", pods: { app: "forgejo" }, ports: [{ port: 3000 }] },
-        { namespace: "ntfy", ports: [{ port: 8080 }] },
         { namespace: "longhorn-system", pods: { app: "longhorn-ui" }, ports: [{ port: 8000 }], http: [{ method: "GET", path: "/v1/nodes" }] },
         {
           namespace: "crowdsec",

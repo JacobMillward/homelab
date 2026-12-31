@@ -157,8 +157,6 @@ export class Traefik extends pulumi.ComponentResource {
               protocol: "TCP",
               http: { tls: { enabled: true } },
             },
-            // Only Homepage may reach it. It serves one read-only API path.
-            hpapi: { port: 8447, expose: { default: false }, protocol: "TCP" },
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
               port: 8445,
@@ -340,28 +338,6 @@ export class Traefik extends pulumi.ComponentResource {
     );
 
     this.internalIp = internalSvc.spec.clusterIP;
-
-    new k8s.core.v1.Service(
-      "traefik-api",
-      {
-        metadata: { name: "traefik-api", namespace: ns.metadata.name },
-        spec: { type: "ClusterIP", selector: helmSvc.spec.selector, ports: [{ name: "api", port: 8447, targetPort: 8447 }] },
-      },
-      { parent: this, dependsOn: [release] },
-    );
-    new k8s.apiextensions.CustomResource(
-      "traefik-api-route",
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "IngressRoute",
-        metadata: { name: "traefik-api", namespace: ns.metadata.name },
-        spec: {
-          entryPoints: ["hpapi"],
-          routes: [{ match: "Path(`/api/overview`)", kind: "Rule", services: [{ name: "api@internal", kind: "TraefikService" }] }],
-        },
-      },
-      { parent: this, dependsOn: [release] },
-    );
 
     // Target of the WAN port forward. Local keeps the real client IP for CrowdSec.
     new k8s.core.v1.Service(

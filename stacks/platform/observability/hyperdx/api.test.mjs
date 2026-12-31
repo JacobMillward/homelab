@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hyperdxRequest, webhookProvider, alertProvider } from "./api.ts";
+import { hyperdxRequest, webhookProvider, alertProvider, dashboardProvider } from "./api.ts";
 
 const client = { endpoint: "https://hyperdx.example.com/", apiKey: "pak" };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -94,4 +94,23 @@ test("alertProvider.update PUTs to the stored id; delete DELETEs it", async () =
   await alertProvider.update("a1", olds, { client, def: { ...def, threshold: 2 }, webhookId: "w1" }, f);
   await alertProvider.delete("a1", olds, f);
   assert.deepEqual(calls, ["GET /api/v2/connections", "PUT /api/v2/alerts/a1", "DELETE /api/v2/alerts/a1"]);
+});
+
+const dashDef = { name: "d", tiles: [] };
+
+test("dashboardProvider creates, updates in place and deletes", async () => {
+  const seen = [];
+  const f = async (url, init) => {
+    seen.push(`${init.method} ${url.split("/api/v2")[1]}`);
+    return json({ data: url.endsWith("/connections") ? [{ id: "c1" }] : { id: "d1" } });
+  };
+  const created = await dashboardProvider.create({ client, def: dashDef }, f);
+  assert.equal(created.outs.dashboardId, "d1");
+  await dashboardProvider.update("d1", created.outs, { client, def: dashDef }, f);
+  await dashboardProvider.delete("d1", created.outs, f);
+  assert.deepEqual(seen, [
+    "GET /connections", "POST /dashboards",
+    "GET /connections", "PUT /dashboards/d1",
+    "DELETE /dashboards/d1",
+  ]);
 });
