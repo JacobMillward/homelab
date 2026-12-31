@@ -135,6 +135,23 @@ export function configureNetbird(
     opts,
   );
 
+  new netbird.Route(
+    "exit-node",
+    {
+      networkId: "homelab-exit",
+      description: "All internet traffic through home",
+      network: "0.0.0.0/0",
+      peerGroups: [routerGroup.id],
+      groups: [admins.id],
+      masquerade: true,
+      metric: 9999,
+      enabled: true,
+      // Opt-in: while selected, LAN addresses on other VLANs are unreachable.
+      skipAutoApply: true,
+    },
+    opts,
+  );
+
   const zone = new netbird.DnsZone(
     "internal-zone",
     {

@@ -17,7 +17,6 @@ export interface HomepageConfigArgs {
   statics: Tile[];
   widgets: Widget[];
   longhornUrl: string;
-  unifi?: { url: string; key: string };
   css: string;
 }
 
@@ -60,7 +59,6 @@ export function buildHomepageConfig(a: HomepageConfigArgs): Record<string, strin
   const widgets = [
     { kubernetes: { cluster: { ...usage, label: "cluster" }, nodes: usage } },
     { longhorn: { total: true, nodes: false } },
-    ...(a.unifi ? [{ unifi_console: a.unifi }] : []),
   ];
 
   // Homepage copies in any file it finds missing, which fails on a read-only mount.

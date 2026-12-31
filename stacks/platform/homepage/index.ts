@@ -24,7 +24,8 @@ export interface HomepageArgs {
   ntfyToken: pulumi.Input<string>;
   crowdsecPassword: pulumi.Input<string>;
   navidromePassword?: pulumi.Output<string>;
-  unifi?: { url: string; apiKey?: pulumi.Output<string> };
+  nasUrl: string;
+  unifiUrl?: string;
 }
 
 export class Homepage extends pulumi.ComponentResource {
@@ -93,24 +94,11 @@ export class Homepage extends pulumi.ComponentResource {
       });
     }
 
-    let unifiStrip: { url: string; key: string } | undefined;
-    if (args.unifi?.apiKey) {
-      env.HOMEPAGE_VAR_UNIFI_KEY = args.unifi.apiKey;
-      unifiStrip = { url: args.unifi.url, key: "{{HOMEPAGE_VAR_UNIFI_KEY}}" };
-      widgets.push({
-        name: "UniFi",
-        icon: "/icons/unifi.svg",
-        href: `https://unifi.internal.${args.domain}`,
-        config: { type: "unifi", ...unifiStrip },
-      });
-    }
-
     const files = buildHomepageConfig({
       groups: DASHBOARD_GROUPS,
-      statics: staticEntries(args.domain, { unifi: !!args.unifi }),
+      statics: staticEntries({ nas: args.nasUrl, unifi: args.unifiUrl }),
       widgets,
       longhornUrl: "http://longhorn-frontend.longhorn-system.svc.cluster.local",
-      unifi: unifiStrip,
       css: fs.readFileSync(path.join(__dirname, "custom.css"), "utf8"),
     });
     const iconDir = path.join(__dirname, "icons");

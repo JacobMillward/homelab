@@ -47,11 +47,11 @@ export function dashboardAnnotations(route: string, href: string, podSelector?: 
 }
 
 /** Tiles with no IngressRoute of their own. */
-export function staticEntries(domain: string, o: { unifi: boolean }): StaticEntry[] {
-  const unifi: StaticEntry = { name: "UniFi", group: "Network", weight: 10, icon: icon("unifi"), description: "Gateway", href: `https://unifi.internal.${domain}` };
+export function staticEntries(links: { nas: string; unifi?: string }): StaticEntry[] {
+  const unifi: StaticEntry = { name: "UniFi", group: "Network", weight: 10, icon: icon("unifi"), description: "Gateway", href: links.unifi };
   return [
-    ...(o.unifi ? [unifi] : []),
+    ...(links.unifi ? [unifi] : []),
     { name: "Traefik", group: "Network", weight: 30, icon: icon("traefik"), description: "Ingress", namespace: "traefik", app: "traefik" },
-    { name: "NAS", group: "Network", weight: 40, icon: icon("synology"), description: "Synology", href: `https://nas.internal.${domain}` },
+    { name: "NAS", group: "Network", weight: 40, icon: icon("synology"), description: "Synology", href: links.nas },
   ];
 }

@@ -51,13 +51,12 @@ const SCRAPE: ScrapeTarget[] = [
 
 // Namespaces are fixed names, so a fresh cluster needs the owning components applied first.
 export class NetworkPolicies extends pulumi.ComponentResource {
-  constructor(ctx: PlatformCtx, args: { nasIp: string; gatewayIp?: string; dependsOn: pulumi.Resource[] }) {
+  constructor(ctx: PlatformCtx, args: { nasIp: string; dependsOn: pulumi.Resource[] }) {
     super("platform:NetworkPolicies", "network-policies", {}, {
       providers: { kubernetes: ctx.k8sProvider },
       dependsOn: args.dependsOn,
     });
     const NAS = `${args.nasIp}/32`;
-    const gateway = args.gatewayIp ? [{ cidr: `${args.gatewayIp}/32`, ports: [{ port: 443 }] }] : [];
     const opts = { parent: this };
 
     const kubeApi = (ns: string, access: KubeApiAccess) =>
@@ -193,18 +192,17 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       selector: { matchLabels: { app: "netbird-dashboard" } },
       ingressFrom: [fromTraefik(80)],
     });
-    // Direct WireGuard to peers and STUN need arbitrary UDP. The rest is the control plane and the routed cluster traffic.
+    // Peers, STUN and the exit node need the whole internet. The rest is the control plane and the routed cluster traffic.
     policy("netbird", "router", {
       selector: { matchLabels: { app: "netbird-router" } },
       ingressEntities: [{ entities: ["world"], ports: [{ port: 51820, protocol: "UDP" }] }],
       egressTo: [{ pods: { app: "netbird-server" }, ports: [{ port: 80 }, { port: 3478, protocol: "UDP" }] }],
       egressEntities: [
-        { entities: ["world"], ports: [{ port: 1024, endPort: 65535, protocol: "UDP" }] },
+        // Exit node traffic can be anything.
+        { entities: ["world"] },
         // Peers reach the service network through this pod, and NetBird ACLs decide what.
         { entities: ["cluster"] },
       ],
-      // The LAN web UIs behind the lan-services addresses.
-      egressCidrs: [{ cidr: NAS, ports: [{ port: 5001 }] }, ...gateway],
     });
 
     kubeApi("homepage", "client");
@@ -224,7 +222,6 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         // Navidrome trusts login headers from pods, so only the one unprivileged read is allowed.
         { namespace: NAVIDROME_NAMESPACE, ports: [{ port: 4533 }], http: [{ method: "GET", path: "/rest/getNowPlaying(\\?.*)?" }] },
       ],
-      egressCidrs: gateway,
     });
 
     kubeApi("observability", "client");
