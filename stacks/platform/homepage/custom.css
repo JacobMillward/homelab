@@ -45,3 +45,8 @@
 [class*="bg-emerald-500"] {
   background-color: #a6e3a1 !important;
 }
+
+/* Long labels cannot shrink, so wrap them on narrow cards. */
+.service-container {
+  flex-wrap: wrap;
+}
