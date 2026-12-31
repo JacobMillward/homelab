@@ -7,7 +7,7 @@ export interface RouteArgs<S = string> {
   host: string;
   serviceName: S;
   servicePort: number;
-  authMiddleware: string;
+  authMiddleware?: string;
   apiBypass?: ApiBypass;
 }
 
@@ -18,7 +18,7 @@ const BYPASS_PRIORITY = 100;
 export function ingressRoutes<S>(a: RouteArgs<S>): object[] {
   const host = `Host(\`${a.host}\`)`;
   const services = [{ name: a.serviceName, port: a.servicePort }];
-  const ui = { match: host, kind: "Rule", services, middlewares: [{ name: a.authMiddleware }] };
+  const ui = { match: host, kind: "Rule", services, middlewares: a.authMiddleware ? [{ name: a.authMiddleware }] : [] };
   if (!a.apiBypass) return [ui];
 
   const p = a.apiBypass.pathPrefix;
