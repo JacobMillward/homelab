@@ -296,3 +296,36 @@ export const alertProvider = {
     await hyperdxRequest(outs.client, "DELETE", `/alerts/${outs.alertId}`, undefined, fetchImpl);
   },
 };
+
+export interface DashboardInputs {
+  client: ResolvedClient;
+  /** The request body minus the connection, which is only known from the API. */
+  def: { name: string; tiles: { config?: object }[] };
+}
+
+export interface DashboardOutputs extends DashboardInputs {
+  dashboardId: string;
+}
+
+async function withConnection({ client, def }: DashboardInputs, fetchImpl: typeof fetch) {
+  const connections = await hyperdxRequest<{ id?: string; _id?: string }[]>(client, "GET", "/connections", undefined, fetchImpl);
+  if (!connections?.length) throw new Error("HyperDX has no ClickHouse connection for the dashboard");
+  const connectionId = idOf(connections[0]);
+  return { ...def, tiles: def.tiles.map((t) => ({ ...t, config: { ...t.config, connectionId } })) };
+}
+
+export const dashboardProvider = {
+  async create(inputs: DashboardInputs, fetchImpl: typeof fetch = fetch): Promise<{ id: string; outs: DashboardOutputs }> {
+    const dashboard = await hyperdxRequest<{ id?: string; _id?: string }>(
+      inputs.client, "POST", "/dashboards", await withConnection(inputs, fetchImpl), fetchImpl);
+    const dashboardId = idOf(dashboard);
+    return { id: dashboardId, outs: { ...inputs, dashboardId } };
+  },
+  async update(id: string, olds: DashboardOutputs, news: DashboardInputs, fetchImpl: typeof fetch = fetch) {
+    await hyperdxRequest(news.client, "PUT", `/dashboards/${olds.dashboardId}`, await withConnection(news, fetchImpl), fetchImpl);
+    return { outs: { ...news, dashboardId: olds.dashboardId } };
+  },
+  async delete(id: string, outs: { client: ResolvedClient; dashboardId: string }, fetchImpl: typeof fetch = fetch) {
+    await hyperdxRequest(outs.client, "DELETE", `/dashboards/${outs.dashboardId}`, undefined, fetchImpl);
+  },
+};

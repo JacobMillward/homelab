@@ -5,13 +5,12 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import {
-  dockerImage, entryPointsFor, serviceNameAnnotation, staticEntries, DASHBOARD_ENTRIES, DASHBOARD_GROUPS,
+  dockerImage, entryPointsFor, serviceNameAnnotation, staticEntries, DASHBOARD_GROUPS,
 } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 import { ForgejoAccessToken, ForgejoClientArgs } from "../forgejo/api-client";
-import { ALERTS_TOPIC } from "../ntfy";
-import { buildHomepageConfig, Widget } from "./config";
+import { buildHomepageConfig } from "./config";
 
 const PORT = 3000;
 const UID = 1000;
@@ -21,11 +20,11 @@ export interface HomepageArgs {
   namespace: k8s.core.v1.Namespace;
   forwardAuthSpec: ForwardAuthSpec;
   forgejoClient: ForgejoClientArgs;
-  ntfyToken: pulumi.Input<string>;
   crowdsecPassword: pulumi.Input<string>;
-  navidromePassword?: pulumi.Output<string>;
+  navidromePassword: pulumi.Output<string>;
   nasUrl: string;
   unifiUrl?: string;
+  healthUrl?: pulumi.Output<string>;
 }
 
 export class Homepage extends pulumi.ComponentResource {
@@ -46,61 +45,25 @@ export class Homepage extends pulumi.ComponentResource {
       childOpts,
     );
 
+    const salt = new random.RandomString("homepage-navidrome-salt", { length: 16, special: false }, childOpts).result;
     const env: Record<string, pulumi.Input<string>> = {
       HOMEPAGE_VAR_FORGEJO_TOKEN: forgejoToken.token,
-      HOMEPAGE_VAR_NTFY_TOKEN: args.ntfyToken,
       HOMEPAGE_VAR_CROWDSEC_PASSWORD: args.crowdsecPassword,
-    };
-    const card = (route: string, href: string) => {
-      const { name, icon } = DASHBOARD_ENTRIES[route];
-      return { name, icon, href };
-    };
-    const widgets: Widget[] = [
-      {
-        ...card("forgejo", `https://git.${args.domain}`),
-        config: { type: "gitea", url: "http://forgejo.forgejo.svc.cluster.local", key: "{{HOMEPAGE_VAR_FORGEJO_TOKEN}}" },
-      },
-      {
-        ...card("ntfy", `https://ntfy.${args.domain}`),
-        config: { type: "ntfy", url: "http://ntfy.ntfy.svc.cluster.local", topic: ALERTS_TOPIC, key: "{{HOMEPAGE_VAR_NTFY_TOKEN}}" },
-      },
-      {
-        name: "Traefik",
-        icon: "/icons/traefik.svg",
-        config: { type: "traefik", url: "http://traefik-api.traefik.svc.cluster.local:8447" },
-      },
-      {
-        name: "CrowdSec",
-        icon: "/icons/crowdsec.svg",
-        config: { type: "crowdsec", url: "http://crowdsec-service.crowdsec.svc.cluster.local:8080", username: "homepage", password: "{{HOMEPAGE_VAR_CROWDSEC_PASSWORD}}" },
-      },
-    ];
-
-    if (args.navidromePassword) {
-      const salt = new random.RandomString("homepage-navidrome-salt", { length: 16, special: false }, childOpts).result;
-      env.HOMEPAGE_VAR_NAVIDROME_SALT = salt;
-      env.HOMEPAGE_VAR_NAVIDROME_TOKEN = pulumi.secret(
+      HOMEPAGE_VAR_NAVIDROME_SALT: salt,
+      HOMEPAGE_VAR_NAVIDROME_TOKEN: pulumi.secret(
         pulumi.all([args.navidromePassword, salt]).apply(([p, s]) => crypto.createHash("md5").update(p + s).digest("hex")),
-      );
-      widgets.push({
-        ...card("music", `https://music.${args.domain}`),
-        config: {
-          type: "navidrome",
-          url: "http://navidrome.navidrome.svc.cluster.local:4533",
-          user: "homepage",
-          token: "{{HOMEPAGE_VAR_NAVIDROME_TOKEN}}",
-          salt: "{{HOMEPAGE_VAR_NAVIDROME_SALT}}",
-        },
-      });
-    }
+      ),
+    };
 
-    const files = buildHomepageConfig({
-      groups: DASHBOARD_GROUPS,
-      statics: staticEntries({ nas: args.nasUrl, unifi: args.unifiUrl }),
-      widgets,
-      longhornUrl: "http://longhorn-frontend.longhorn-system.svc.cluster.local",
-      css: fs.readFileSync(path.join(__dirname, "custom.css"), "utf8"),
-    });
+    const css = fs.readFileSync(path.join(__dirname, "custom.css"), "utf8");
+    const files = pulumi.output(args.healthUrl).apply((health) =>
+      buildHomepageConfig({
+        groups: DASHBOARD_GROUPS,
+        statics: staticEntries({ nas: args.nasUrl, unifi: args.unifiUrl, health }),
+        longhornUrl: "http://longhorn-frontend.longhorn-system.svc.cluster.local",
+        css,
+      }),
+    );
     const iconDir = path.join(__dirname, "icons");
     const icons = Object.fromEntries(fs.readdirSync(iconDir).map((f) => [f, fs.readFileSync(path.join(iconDir, f), "utf8")]));
 
@@ -108,8 +71,8 @@ export class Homepage extends pulumi.ComponentResource {
     const iconMap = new k8s.core.v1.ConfigMap("homepage-icons", { metadata: { namespace: ns }, data: icons }, childOpts);
     const secret = new k8s.core.v1.Secret("homepage-env", { metadata: { namespace: ns }, stringData: env }, childOpts);
     const hash = pulumi
-      .all([pulumi.output(env)])
-      .apply(([e]) => crypto.createHash("sha256").update(JSON.stringify([files, icons, e])).digest("hex"));
+      .all([files, pulumi.output(env)])
+      .apply(([f, e]) => crypto.createHash("sha256").update(JSON.stringify([f, icons, e])).digest("hex"));
 
     const account = new k8s.core.v1.ServiceAccount("homepage", { metadata: { name: "homepage", namespace: ns } }, childOpts);
     const read = ["get", "list"];

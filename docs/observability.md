@@ -61,3 +61,7 @@ Not covered: OOMKilled, failed Renovate or CI jobs.
 ## Adding a scrape target
 
 Add an entry to `SCRAPE_TARGETS` in `stacks/platform/observability/targets.ts` (namespace or empty for all, label selector, port, path; `bearerTokenEnvVar` for token-protected endpoints), then apply the platform stack.
+
+## Health dashboard
+
+The "Homelab health" dashboard in HyperDX is defined in `stacks/platform/observability/hyperdx/health.ts`. Edits made in the UI are overwritten on the next change there. Homepage links to it.

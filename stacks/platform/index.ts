@@ -71,15 +71,15 @@ const ntfy = new Ntfy(ctx, {
 });
 
 const hyperdxApiKey = config.getSecret("hyperdxApiKey");
-if (hyperdxApiKey) {
-  new HyperdxConfig("hyperdx-config", {
-    endpoint: observability.apiEndpoint,
-    apiKey: hyperdxApiKey,
-    webhookUrl: ntfy.serviceUrl,
-    webhookToken: ntfy.publisherToken,
-    topic: ALERTS_TOPIC,
-  });
-}
+const hyperdxConfig = hyperdxApiKey
+  ? new HyperdxConfig("hyperdx-config", {
+      endpoint: observability.apiEndpoint,
+      apiKey: hyperdxApiKey,
+      webhookUrl: ntfy.serviceUrl,
+      webhookToken: ntfy.publisherToken,
+      topic: ALERTS_TOPIC,
+    })
+  : undefined;
 new PostgreSQL(ctx);
 const synology = new Synology(ctx);
 const registry = new Registry(ctx, { domain: DOMAIN, storageClassName: longhorn.storageClassName });
@@ -136,11 +136,11 @@ new Homepage(ctx, {
   namespace: homepageNamespace,
   forwardAuthSpec: traefik.forwardAuthSpec,
   forgejoClient: { endpoint: forgejo.endpoint, adminToken: forgejo.adminApiToken },
-  ntfyToken: ntfy.homepageToken,
   crowdsecPassword: crowdsecHomepagePassword,
-  navidromePassword: config.getSecret("homepageNavidromePassword"),
+  navidromePassword: config.requireSecret("homepageNavidromePassword"),
   nasUrl: `https://${NAS_IP}:5001`,
   unifiUrl,
+  healthUrl: hyperdxConfig?.healthDashboardId.apply((id) => `https://hyperdx.internal.${DOMAIN}/dashboards/${id}`),
 });
 
 new PulumiOperator(ctx, {

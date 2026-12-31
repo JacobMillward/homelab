@@ -22,7 +22,6 @@ export class Ntfy extends pulumi.ComponentResource {
   readonly publisherToken: pulumi.Output<string>;
   readonly renovatePublisherToken: pulumi.Output<string>;
   readonly phonePassword: pulumi.Output<string>;
-  readonly homepageToken: pulumi.Output<string>;
 
   constructor(ctx: PlatformCtx, args: NtfyArgs) {
     super("platform:Ntfy", "ntfy", {}, {
@@ -44,7 +43,6 @@ export class Ntfy extends pulumi.ComponentResource {
           fromTraefik(PORT),
           { namespace: "observability", ports: [{ port: PORT }] },
           { namespace: "forgejo", ports: [{ port: PORT }] },
-          { namespace: "homepage", ports: [{ port: PORT }] },
         ],
       }),
       childOpts,
@@ -79,32 +77,25 @@ export class Ntfy extends pulumi.ComponentResource {
     );
     this.renovatePublisherToken = pulumi.secret(renovateTokenSuffix.result.apply((s) => `tk_${s}`));
 
-    const homepage = user("homepage");
-    const homepageTokenSuffix = new random.RandomString("ntfy-homepage-token", { length: 29, special: false, upper: false }, childOpts);
-    this.homepageToken = pulumi.secret(homepageTokenSuffix.result.apply((s) => `tk_${s}`));
-
     const config = pulumi
-      .all([phone.hash, hyperdx.hash, forgejoCi.hash, this.publisherToken, this.renovatePublisherToken, homepage.hash, this.homepageToken])
-      .apply(([phoneHash, hyperdxHash, forgejoCiHash, token, renovateToken, homepageHash, homepageToken]) =>
+      .all([phone.hash, hyperdx.hash, forgejoCi.hash, this.publisherToken, this.renovatePublisherToken])
+      .apply(([phoneHash, hyperdxHash, forgejoCiHash, token, renovateToken]) =>
         buildNtfyServerConfig({
           baseUrl: `https://ntfy.${args.domain}`,
           users: [
             { name: "phone", passwordHash: phoneHash, role: "user" },
             { name: "hyperdx", passwordHash: hyperdxHash, role: "user" },
             { name: "forgejo-ci", passwordHash: forgejoCiHash, role: "user" },
-            { name: "homepage", passwordHash: homepageHash, role: "user" },
           ],
           tokens: [
             { user: "hyperdx", token, label: "HyperDX alerts" },
             { user: "forgejo-ci", token: renovateToken, label: "Forgejo manual-merge PRs" },
-            { user: "homepage", token: homepageToken, label: "Homepage widget" },
           ],
           access: [
             { user: "phone", topic: ALERTS_TOPIC, permission: "read-only" },
             { user: "hyperdx", topic: ALERTS_TOPIC, permission: "write-only" },
             { user: "phone", topic: RENOVATE_TOPIC, permission: "read-only" },
             { user: "forgejo-ci", topic: RENOVATE_TOPIC, permission: "write-only" },
-            { user: "homepage", topic: ALERTS_TOPIC, permission: "read-only" },
           ],
         }),
       );
