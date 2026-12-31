@@ -135,6 +135,9 @@ export function configureNetbird(
     opts,
   );
 
+  // A route reaches only peers that a policy connects to its router; ping is enough.
+  allow("admins-to-exit-node", admins.id, routerGroup, [{ protocol: "icmp" }]);
+
   new netbird.Route(
     "exit-node",
     {
