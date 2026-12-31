@@ -29,6 +29,10 @@ image registry sits here too and uses its own htpasswd auth for pushes. A
 `NameserverGroup` points peers at CoreDNS (10.96.0.10) for that domain, routed
 the same way.
 
+**LAN web UIs** `nas.internal` and `unifi.internal` resolve to selectorless
+Services in `lan-services`, so only `admins` reach them, and only on the web
+port. The NAS and gateway addresses are not NetBird resources.
+
 **Pulumi access** uses the public API at `https://netbird.millward-yuan.net`.
 Inside the house the gateway answers that name with Traefik's LAN IP.
 

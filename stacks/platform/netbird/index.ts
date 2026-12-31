@@ -17,6 +17,8 @@ interface NetbirdArgs {
   forwardAuthSpec: ForwardAuthSpec;
   netbirdOidcClientId: pulumi.Input<string>;
   netbirdOidcClientSecret: pulumi.Input<string>;
+  /** Extra `<name>.internal` records. */
+  meshHosts: { name: string; clusterIp: pulumi.Input<string> }[];
 }
 
 // A fresh deploy needs the server running before the API provider can create setup keys and routes.
@@ -102,6 +104,14 @@ export function setupNetbird(args: NetbirdArgs) {
     },
     { provider: nbProvider },
   );
+
+  for (const h of args.meshHosts) {
+    new netbird.DnsRecord(
+      `${h.name}-internal-dns`,
+      { name: `${h.name}.internal.${DOMAIN}`, zoneId: nbConfig.dnsZoneId, type: "A", content: h.clusterIp, ttl: 300 },
+      { provider: nbProvider },
+    );
+  }
 
   new NetbirdRouter(ctx, {
     namespace: server.namespace,

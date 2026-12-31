@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
-import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, TRAEFIK_MESH_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "homelab-lib";
+import { helmChart, goModule, DOMAIN, TRAEFIK_IP, TRAEFIK_PUBLIC_IP, TRAEFIK_MESH_IP, lbIpAnnotation, HYBRID_TLS_SPEC, entryPointsFor, JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE, dashboardAnnotations } from "homelab-lib";
 import { PlatformCtx } from "./context";
 import { AGENT_OTLP_ENDPOINT } from "./observability/agent-endpoint";
 
@@ -9,7 +9,7 @@ const chart = helmChart("traefik");
 // Namespaces holding routes, middlewares or TLS options. A new app namespace must be added here to be served.
 const ROUTED_NAMESPACES = [
   "traefik", "authelia", "forgejo", "netbird", "ntfy", "observability", "registry",
-  JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE,
+  JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE, "homepage",
 ];
 const crowdsecPlugin = goModule("traefikCrowdsecPlugin");
 // Runs on every request to the public entry point, so a new public route needs no wiring of its own.
@@ -22,6 +22,8 @@ export interface TraefikArgs {
   crowdsecBouncerApiKey: pulumi.Input<string>;
   cloudflareApiToken: pulumi.Input<string>;
   homeWanIp: pulumi.Input<string>;
+  /** Routed namespaces created elsewhere in this stack. */
+  dependsOn: pulumi.Resource[];
 }
 
 export interface ForwardAuthSpec {
@@ -155,6 +157,8 @@ export class Traefik extends pulumi.ComponentResource {
               protocol: "TCP",
               http: { tls: { enabled: true } },
             },
+            // Only Homepage may reach it. It serves one read-only API path.
+            hpapi: { port: 8447, expose: { default: false }, protocol: "TCP" },
             // Client connections from the WAN forward land here; no PROXY protocol, so the client IP comes from the socket.
             direct: {
               port: 8445,
@@ -167,7 +171,7 @@ export class Traefik extends pulumi.ComponentResource {
           },
         },
       },
-      { parent: this },
+      { parent: this, dependsOn: args.dependsOn },
     );
 
     new k8s.apiextensions.CustomResource(
@@ -263,7 +267,7 @@ export class Traefik extends pulumi.ComponentResource {
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "IngressRoute",
-        metadata: { name: "authelia", namespace: "authelia" },
+        metadata: { name: "authelia", namespace: "authelia", annotations: dashboardAnnotations("authelia", `https://auth.${DOMAIN}`) },
         spec: {
           entryPoints: entryPointsFor("public"),
           routes: [
@@ -336,6 +340,28 @@ export class Traefik extends pulumi.ComponentResource {
     );
 
     this.internalIp = internalSvc.spec.clusterIP;
+
+    new k8s.core.v1.Service(
+      "traefik-api",
+      {
+        metadata: { name: "traefik-api", namespace: ns.metadata.name },
+        spec: { type: "ClusterIP", selector: helmSvc.spec.selector, ports: [{ name: "api", port: 8447, targetPort: 8447 }] },
+      },
+      { parent: this, dependsOn: [release] },
+    );
+    new k8s.apiextensions.CustomResource(
+      "traefik-api-route",
+      {
+        apiVersion: "traefik.io/v1alpha1",
+        kind: "IngressRoute",
+        metadata: { name: "traefik-api", namespace: ns.metadata.name },
+        spec: {
+          entryPoints: ["hpapi"],
+          routes: [{ match: "Path(`/api/overview`)", kind: "Rule", services: [{ name: "api@internal", kind: "TraefikService" }] }],
+        },
+      },
+      { parent: this, dependsOn: [release] },
+    );
 
     // Target of the WAN port forward. Local keeps the real client IP for CrowdSec.
     new k8s.core.v1.Service(

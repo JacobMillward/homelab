@@ -16,3 +16,5 @@ export type { KubeApiAccess, ScrapeTarget, PolicyArgs, PeerRule } from "./networ
 export { ingressRoutes } from "./ingress-routes";
 export type { ApiBypass, RouteArgs } from "./ingress-routes";
 export { MEDIA_UID, MEDIA_GID } from "./media-user";
+export { dashboardAnnotations, staticEntries, DASHBOARD_GROUPS, DASHBOARD_ENTRIES } from "./dashboard";
+export type { DashboardEntry, StaticEntry } from "./dashboard";

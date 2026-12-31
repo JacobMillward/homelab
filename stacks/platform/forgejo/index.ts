@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, RegistryTarget, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
+import { dockerImage, RegistryTarget, serviceNameAnnotation, entryPointsFor, dashboardAnnotations } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { OidcClientSpec } from "../authelia";
 import { ForwardAuthSpec, PublicDnsSpec, createPublicDnsRecord } from "../traefik";
@@ -257,7 +257,7 @@ export class Forgejo extends pulumi.ComponentResource {
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "IngressRoute",
-        metadata: { name: "forgejo", namespace: this.namespace.metadata.name },
+        metadata: { name: "forgejo", namespace: this.namespace.metadata.name, annotations: dashboardAnnotations("forgejo", `https://git.${args.domain}`) },
         spec: {
           entryPoints: entryPointsFor("public"),
           routes: [

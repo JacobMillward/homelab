@@ -22,7 +22,7 @@ export class Navidrome extends pulumi.ComponentResource {
       "navidrome-policy",
       ciliumPolicyArgs(ns.metadata.name, {
         name: "default",
-        ingressFrom: [fromTraefik(PORT)],
+        ingressFrom: [fromTraefik(PORT), { namespace: "homepage", ports: [{ port: PORT }] }],
         // Artist images and bios come from the keyless Deezer and ListenBrainz agents.
         egressFqdns: [{
           hosts: ["api.deezer.com", "auth.deezer.com", "pipe.deezer.com", "*.dzcdn.net", "api.listenbrainz.org", "labs.api.listenbrainz.org"],
@@ -125,7 +125,7 @@ export class Navidrome extends pulumi.ComponentResource {
     const svc = new k8s.core.v1.Service(
       "navidrome",
       {
-        metadata: { namespace: ns.metadata.name },
+        metadata: { name: "navidrome", namespace: ns.metadata.name },
         spec: { selector: labels, ports: [{ name: "http", port: PORT, targetPort: PORT }] },
       },
       childOpts,

@@ -2,7 +2,7 @@ import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
 import { PlatformCtx } from "./context";
 
-const NFS_SERVER = "192.168.0.40";
+export const NAS_IP = "192.168.0.40";
 
 export interface NfsShare {
   name: string;
@@ -41,7 +41,7 @@ export class Synology extends pulumi.ComponentResource {
             persistentVolumeReclaimPolicy: "Retain",
             storageClassName: "",
             nfs: {
-              server: NFS_SERVER,
+              server: NAS_IP,
               path: share.path,
               readOnly: false,
             },

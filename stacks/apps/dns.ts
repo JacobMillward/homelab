@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as cloudflare from "@pulumi/cloudflare";
 import * as netbird from "@pulumi/netbird";
-import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, ingressRoutes, Visibility } from "homelab-lib";
+import { COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, ingressRoutes, dashboardAnnotations, Visibility } from "homelab-lib";
 
 interface ForwardAuthSpec {
   address: string;
@@ -94,6 +94,7 @@ export class DnsRegistrar {
       parent: pulumi.Resource;
       androidCompat?: boolean;
       apiBypass?: ApiBypassArgs;
+      podSelector?: string;
       visibility: Visibility;
     },
   ) {
@@ -163,7 +164,11 @@ export class DnsRegistrar {
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "IngressRoute",
-        metadata: { name, namespace: opts.namespace },
+        metadata: {
+          name,
+          namespace: opts.namespace,
+          annotations: dashboardAnnotations(name, `https://${opts.host}`, opts.podSelector),
+        },
         spec: {
           entryPoints: entryPointsFor(opts.visibility),
           routes: ingressRoutes({
@@ -188,6 +193,7 @@ export class DnsRegistrar {
       serviceName: pulumi.Input<string>;
       servicePort: number;
       parent: pulumi.Resource;
+      podSelector?: string;
     },
   ) {
     this.createIngressRoute(name, { ...opts, visibility: "internal" });
@@ -204,6 +210,7 @@ export class DnsRegistrar {
       parent: pulumi.Resource;
       androidCompat?: boolean;
       apiBypass?: ApiBypassArgs;
+      podSelector?: string;
     },
   ) {
     this.createIngressRoute(name, { ...opts, visibility: "public" });
