@@ -48,9 +48,6 @@ test("statics keep their group and widget cards go to the Health group", () => {
   assert.equal(group("Services")[0].ntfy.widget.type, "ntfy");
 });
 
-test("the UniFi strip widget appears only when configured", () => {
-  const types = (f) => JSON.parse(f["widgets.yaml"]).flatMap(Object.keys);
-  assert.deepEqual(types(files), ["kubernetes", "longhorn"]);
-  const withUnifi = buildHomepageConfig({ ...args, unifi: { url: "https://10.0.0.1", key: "{{HOMEPAGE_VAR_UNIFI_KEY}}" } });
-  assert.deepEqual(types(withUnifi), ["kubernetes", "longhorn", "unifi_console"]);
+test("the top strip shows the cluster and its storage", () => {
+  assert.deepEqual(read("widgets").flatMap(Object.keys), ["kubernetes", "longhorn"]);
 });

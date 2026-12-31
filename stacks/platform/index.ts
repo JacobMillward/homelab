@@ -10,9 +10,7 @@ import { Traefik, createPublicDnsRecord } from "./traefik";
 import { PostgreSQL } from "./postgresql";
 import { setupNetbird } from "./netbird";
 import { Synology, NAS_IP } from "./synology";
-import { LanServices } from "./lan-services";
 import { Homepage } from "./homepage";
-import { isIPv4 } from "net";
 import { Authelia, createOidcClient, ID_TOKEN_PROFILE_POLICY } from "./authelia";
 import { CrowdSec } from "./crowdsec";
 import { Renovate } from "./renovate";
@@ -37,10 +35,6 @@ const ctx = makePlatformCtx(k8sProvider);
 const homeWanIp = config.requireSecret("homeWanIp");
 
 const unifiUrl = config.get("homepageUnifiUrl");
-// NetBird and Cilium take the gateway as a /32, so it cannot be a hostname.
-const gatewayIp = unifiUrl ? new URL(unifiUrl).hostname : undefined;
-if (gatewayIp && !isIPv4(gatewayIp)) throw new Error("homepageUnifiUrl must use an IPv4 address");
-
 // Traefik's namespaced RBAC and the network policies need it before the Homepage component exists.
 const homepageNamespace = new k8s.core.v1.Namespace("homepage", { metadata: { name: "homepage" } }, { provider: k8sProvider });
 
@@ -110,13 +104,7 @@ const authelia = new Authelia(ctx, {
 
 createPublicDnsRecord(traefik, "netbird", traefik.publicDns);
 
-const lanServices = new LanServices(ctx, [
-  { name: "nas", ip: NAS_IP, port: 5001, clusterIp: "10.96.0.21" },
-  ...(gatewayIp ? [{ name: "unifi", ip: gatewayIp, port: 443, clusterIp: "10.96.0.22" }] : []),
-]);
-
 const netbird = setupNetbird({
-  meshHosts: [{ name: "home", clusterIp: traefik.internalIp }, ...lanServices.hosts],
   ctx,
   storageClassName: longhorn.storageClassName,
   traefikIp: traefik.loadBalancerIp,
@@ -151,7 +139,8 @@ new Homepage(ctx, {
   ntfyToken: ntfy.homepageToken,
   crowdsecPassword: crowdsecHomepagePassword,
   navidromePassword: config.getSecret("homepageNavidromePassword"),
-  unifi: unifiUrl ? { url: unifiUrl, apiKey: config.getSecret("homepageUnifiApiKey") } : undefined,
+  nasUrl: `https://${NAS_IP}:5001`,
+  unifiUrl,
 });
 
 new PulumiOperator(ctx, {
@@ -200,4 +189,4 @@ export const registryPassword = registry.password;
 export const forgejoServiceName = forgejo.serviceName;
 export const forgejoNamespace = forgejo.namespace.metadata.name;
 
-new NetworkPolicies(ctx, { nasIp: NAS_IP, gatewayIp, dependsOn: [homepageNamespace] });
+new NetworkPolicies(ctx, { nasIp: NAS_IP, dependsOn: [homepageNamespace] });
