@@ -23,8 +23,8 @@ if not store.exists():
         "server_port": 8123,
         "use_x_forwarded_for": True,
         "trusted_proxies": [os.environ["POD_CIDR"]],
-        "ip_ban_enabled": True,
-        "login_attempts_threshold": 10,
+        # Every NetBird peer arrives as the router pod, so one ban would lock out all of them.
+        "ip_ban_enabled": False,
     })
     stable.update(created_at=datetime.now(timezone.utc).isoformat(), error=None, error_message=None)
     store.parent.mkdir(exist_ok=True)
