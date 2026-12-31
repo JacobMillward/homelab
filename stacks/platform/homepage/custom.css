@@ -1,0 +1,48 @@
+/* Catppuccin Mocha with frosted cards. */
+#page_wrapper {
+  background:
+    radial-gradient(at 10% 0%, #cba6f740, transparent 55%),
+    radial-gradient(at 90% 100%, #89b4fa38, transparent 55%),
+    #11111b;
+  color: #cdd6f4;
+}
+
+#background,
+#inner_wrapper {
+  background: transparent;
+}
+
+.service-card,
+.bookmark a,
+.information-widget-kubernetes,
+.information-widget-longhorn-node,
+.information-widget-unifi-console {
+  background: #31324499 !important;
+  border: 1px solid #cdd6f41f;
+  border-radius: 0.75rem;
+  backdrop-filter: blur(12px);
+}
+
+.service-name,
+.service-group-name,
+.service-block-value {
+  color: #cdd6f4 !important;
+}
+
+.service-description,
+.service-block-label {
+  color: #a6adc8 !important;
+}
+
+.service-block {
+  background: #18182580 !important;
+}
+
+#tabs button[aria-selected="true"] {
+  color: #cba6f7;
+  box-shadow: inset 0 -2px #cba6f7;
+}
+
+[class*="bg-emerald-500"] {
+  background-color: #a6e3a1 !important;
+}

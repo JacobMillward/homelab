@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, lbIpAnnotation } from "homelab-lib";
+import { dockerImage, DOMAIN, COMPAT_TLS_SPEC, COMPAT_TLS_OPTION, entryPointsFor, lbIpAnnotation, dashboardAnnotations } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 
@@ -384,7 +384,7 @@ export class NetbirdServer extends pulumi.ComponentResource {
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "IngressRoute",
-        metadata: { name: "netbird-dashboard", namespace: this.namespace.metadata.name },
+        metadata: { name: "netbird-dashboard", namespace: this.namespace.metadata.name, annotations: dashboardAnnotations("netbird-dashboard", `https://dashboard.internal.${DOMAIN}`) },
         spec: {
           entryPoints: entryPointsFor("internal"),
           routes: [

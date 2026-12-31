@@ -17,6 +17,8 @@ export interface PeerRule {
   /** Pod labels of the peer. Omit to match every pod in `namespace`. */
   pods?: Selector;
   ports?: Port[];
+  /** Allow only these requests. `path` is a regex over the path and query. Plain HTTP only. */
+  http?: { method: string; path: string }[];
 }
 
 export interface FqdnRule {
@@ -87,7 +89,10 @@ export function ciliumPolicy(a: PolicyArgs) {
     ...(a.ingressEntities ?? []).map((r) => ({ fromEntities: r.entities, toPorts: toPorts(r) })),
   ];
   const egress: object[] = [
-    ...(a.egressTo ?? []).map((r) => ({ toEndpoints: [peerSelector(r, a.namespace)], toPorts: toPorts(r) })),
+    ...(a.egressTo ?? []).map((r) => ({
+      toEndpoints: [peerSelector(r, a.namespace)],
+      toPorts: r.http ? [{ ...toPorts(r)![0], rules: { http: r.http } }] : toPorts(r),
+    })),
     ...(a.egressFqdns ?? []).map((r) => ({
       toFQDNs: r.hosts.map((h) => (h.includes("*") ? { matchPattern: h } : { matchName: h })),
       toPorts: toPorts(r),

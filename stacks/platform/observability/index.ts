@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
-import { helmChart, serviceNameAnnotation, entryPointsFor } from "homelab-lib";
+import { helmChart, serviceNameAnnotation, entryPointsFor, dashboardAnnotations } from "homelab-lib";
 import { PlatformCtx } from "../context";
 import { ForwardAuthSpec } from "../traefik";
 import { Agent } from "./agent";
@@ -193,7 +193,7 @@ export class Observability extends pulumi.ComponentResource {
       {
         apiVersion: "traefik.io/v1alpha1",
         kind: "IngressRoute",
-        metadata: { name: "hyperdx", namespace },
+        metadata: { name: "hyperdx", namespace, annotations: dashboardAnnotations("hyperdx", `https://hyperdx.internal.${args.domain}`) },
         spec: {
           entryPoints: entryPointsFor("internal"),
           routes: [

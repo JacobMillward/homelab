@@ -28,8 +28,8 @@ const BACKENDS: PeerRule[] = [
   { namespace: JOPLIN_NAMESPACE, ports: [{ port: 22300 }] },
   { namespace: HOME_AUTOMATION_NAMESPACE, ports: [{ port: 8080 }] },
   { namespace: NAVIDROME_NAMESPACE, ports: [{ port: 4533 }] },
+  { namespace: "homepage", ports: [{ port: 3000 }] },
 ];
-const NAS = "192.168.0.40/32";
 const GITHUB = ["github.com", "*.githubusercontent.com"];
 const CNPG_INSTANCES = { namespace: "*", pods: { "cnpg.io/podRole": "instance" } };
 
@@ -51,10 +51,13 @@ const SCRAPE: ScrapeTarget[] = [
 
 // Namespaces are fixed names, so a fresh cluster needs the owning components applied first.
 export class NetworkPolicies extends pulumi.ComponentResource {
-  constructor(ctx: PlatformCtx) {
+  constructor(ctx: PlatformCtx, args: { nasIp: string; gatewayIp?: string; dependsOn: pulumi.Resource[] }) {
     super("platform:NetworkPolicies", "network-policies", {}, {
       providers: { kubernetes: ctx.k8sProvider },
+      dependsOn: args.dependsOn,
     });
+    const NAS = `${args.nasIp}/32`;
+    const gateway = args.gatewayIp ? [{ cidr: `${args.gatewayIp}/32`, ports: [{ port: 443 }] }] : [];
     const opts = { parent: this };
 
     const kubeApi = (ns: string, access: KubeApiAccess) =>
@@ -102,6 +105,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         { namespace: "forgejo", pods: { app: "forgejo-runner" }, ports: [{ port: 8446 }] },
         { namespace: "forgejo", pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 8446 }] },
         { namespace: "pulumi-operator", pods: { "auto.pulumi.com/component": "workspace" }, ports: [{ port: 8446 }] },
+        { namespace: "homepage", pods: { app: "homepage" }, ports: [{ port: 8447 }] },
       ],
       // Traefik downloads the CrowdSec plugin at start.
       egressFqdns: [{ hosts: ["plugins.traefik.io"], ports: [{ port: 443 }] }],
@@ -114,7 +118,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     kubeApi("crowdsec", "client");
     policy("crowdsec", "default", {
-      ingressFrom: [{}, fromTraefik(8080)],
+      ingressFrom: [{}, fromTraefik(8080), { namespace: "homepage", ports: [{ port: 8080 }] }],
       egressTo: [{}],
       egressFqdns: [{ hosts: ["*.crowdsec.net", "raw.githubusercontent.com", "release-assets.githubusercontent.com"], ports: [{ port: 443 }] }],
     });
@@ -123,6 +127,7 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       selector: { matchLabels: { app: "forgejo" } },
       ingressFrom: [
         fromTraefik(3000),
+        { namespace: "homepage", ports: [{ port: 3000 }] },
         { pods: { app: "forgejo-runner" }, ports: [{ port: 3000 }] },
         { pods: { app: "forgejo-runner-image-builder" }, ports: [{ port: 3000 }] },
       ],
@@ -198,6 +203,28 @@ export class NetworkPolicies extends pulumi.ComponentResource {
         // Peers reach the service network through this pod, and NetBird ACLs decide what.
         { entities: ["cluster"] },
       ],
+      // The LAN web UIs behind the lan-services addresses.
+      egressCidrs: [{ cidr: NAS, ports: [{ port: 5001 }] }, ...gateway],
+    });
+
+    kubeApi("homepage", "client");
+    // HTTP rules hold Homepage to reads where the API itself would allow writes.
+    policy("homepage", "default", {
+      ingressFrom: [fromTraefik(3000)],
+      egressTo: [
+        { namespace: "traefik", ports: [{ port: 8447 }] },
+        { namespace: "forgejo", pods: { app: "forgejo" }, ports: [{ port: 3000 }] },
+        { namespace: "ntfy", ports: [{ port: 8080 }] },
+        { namespace: "longhorn-system", pods: { app: "longhorn-ui" }, ports: [{ port: 8000 }], http: [{ method: "GET", path: "/v1/nodes" }] },
+        {
+          namespace: "crowdsec",
+          ports: [{ port: 8080 }],
+          http: [{ method: "POST", path: "/v1/watchers/login" }, { method: "GET", path: "/v1/alerts(\\?.*)?" }],
+        },
+        // Navidrome trusts login headers from pods, so only the one unprivileged read is allowed.
+        { namespace: NAVIDROME_NAMESPACE, ports: [{ port: 4533 }], http: [{ method: "GET", path: "/rest/getNowPlaying(\\?.*)?" }] },
+      ],
+      egressCidrs: gateway,
     });
 
     kubeApi("observability", "client");

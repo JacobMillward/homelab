@@ -9,7 +9,10 @@ import { CertManager } from "./cert-manager";
 import { Traefik, createPublicDnsRecord } from "./traefik";
 import { PostgreSQL } from "./postgresql";
 import { setupNetbird } from "./netbird";
-import { Synology } from "./synology";
+import { Synology, NAS_IP } from "./synology";
+import { LanServices } from "./lan-services";
+import { Homepage } from "./homepage";
+import { isIPv4 } from "net";
 import { Authelia, createOidcClient, ID_TOKEN_PROFILE_POLICY } from "./authelia";
 import { CrowdSec } from "./crowdsec";
 import { Renovate } from "./renovate";
@@ -33,6 +36,14 @@ const ctx = makePlatformCtx(k8sProvider);
 
 const homeWanIp = config.requireSecret("homeWanIp");
 
+const unifiUrl = config.get("homepageUnifiUrl");
+// NetBird and Cilium take the gateway as a /32, so it cannot be a hostname.
+const gatewayIp = unifiUrl ? new URL(unifiUrl).hostname : undefined;
+if (gatewayIp && !isIPv4(gatewayIp)) throw new Error("homepageUnifiUrl must use an IPv4 address");
+
+// Traefik's namespaced RBAC and the network policies need it before the Homepage component exists.
+const homepageNamespace = new k8s.core.v1.Namespace("homepage", { metadata: { name: "homepage" } }, { provider: k8sProvider });
+
 const certManager = new CertManager(ctx, { cloudflareDnsEditApiToken });
 const eso = new ExternalSecrets(ctx, {
   onePasswordConnectCredentials: config.requireSecret("onePasswordConnectCredentials"),
@@ -48,6 +59,7 @@ const traefik = new Traefik(ctx, {
   crowdsecBouncerApiKey: crowdsec.bouncerApiKey,
   cloudflareApiToken,
   homeWanIp,
+  dependsOn: [homepageNamespace],
 });
 const forgejoMetricsToken = new random.RandomPassword("forgejo-metrics-token", { length: 32, special: false }).result;
 const observability = new Observability(ctx, {
@@ -98,7 +110,13 @@ const authelia = new Authelia(ctx, {
 
 createPublicDnsRecord(traefik, "netbird", traefik.publicDns);
 
+const lanServices = new LanServices(ctx, [
+  { name: "nas", ip: NAS_IP, port: 5001, clusterIp: "10.96.0.21" },
+  ...(gatewayIp ? [{ name: "unifi", ip: gatewayIp, port: 443, clusterIp: "10.96.0.22" }] : []),
+]);
+
 const netbird = setupNetbird({
+  meshHosts: [{ name: "home", clusterIp: traefik.internalIp }, ...lanServices.hosts],
   ctx,
   storageClassName: longhorn.storageClassName,
   traefikIp: traefik.loadBalancerIp,
@@ -122,6 +140,18 @@ const forgejo = new Forgejo(ctx, {
   },
   publicDns: traefik.publicDns,
   metricsToken: forgejoMetricsToken,
+});
+
+const crowdsecHomepagePassword = new random.RandomPassword("homepage-crowdsec-password", { length: 32, special: false }).result;
+new Homepage(ctx, {
+  domain: DOMAIN,
+  namespace: homepageNamespace,
+  forwardAuthSpec: traefik.forwardAuthSpec,
+  forgejoClient: { endpoint: forgejo.endpoint, adminToken: forgejo.adminApiToken },
+  ntfyToken: ntfy.homepageToken,
+  crowdsecPassword: crowdsecHomepagePassword,
+  navidromePassword: config.getSecret("homepageNavidromePassword"),
+  unifi: unifiUrl ? { url: unifiUrl, apiKey: config.getSecret("homepageUnifiApiKey") } : undefined,
 });
 
 new PulumiOperator(ctx, {
@@ -161,6 +191,8 @@ export const netbirdOidcClientId = netbirdOidc.clientId;
 export const netbirdOidcClientSecret = netbirdOidc.clientSecret;
 export const forwardAuthSpec = traefik.forwardAuthSpec;
 export { homeWanIp };
+// Registered once by hand with `cscli machines add`.
+export const homepageCrowdsecPassword = crowdsecHomepagePassword;
 // Read by `just images`, which pushes with them when an image needs rebuilding.
 export const registryHost = registry.pushHost;
 export const registryUsername = registry.username;
@@ -168,4 +200,4 @@ export const registryPassword = registry.password;
 export const forgejoServiceName = forgejo.serviceName;
 export const forgejoNamespace = forgejo.namespace.metadata.name;
 
-new NetworkPolicies(ctx);
+new NetworkPolicies(ctx, { nasIp: NAS_IP, gatewayIp, dependsOn: [homepageNamespace] });
