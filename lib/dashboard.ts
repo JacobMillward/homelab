@@ -27,7 +27,7 @@ export const DASHBOARD_ENTRIES: Record<string, DashboardEntry> = {
   forgejo: { name: "Forgejo", group: "Infrastructure", weight: 10, icon: icon("forgejo"), description: "Git and CI" },
   hyperdx: { name: "HyperDX", group: "Infrastructure", weight: 20, icon: icon("hyperdx"), description: "Logs and traces", podSelector: "app=clickstack" },
   ntfy: { name: "ntfy", group: "Infrastructure", weight: 30, icon: icon("ntfy"), description: "Alerts" },
-  authelia: { name: "Authelia", group: "Infrastructure", weight: 40, icon: icon("authelia"), description: "Sign-in", podSelector: "app.kubernetes.io/name=authelia" },
+  authelia: { name: "Authelia", group: "Infrastructure", weight: 40, icon: icon("authelia"), description: "Sign-in" },
   "netbird-dashboard": { name: "NetBird", group: "Network", weight: 20, icon: icon("netbird"), description: "Mesh" },
 };
 
