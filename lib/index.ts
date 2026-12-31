@@ -1,5 +1,5 @@
 export type { Node } from "./types";
-export { POD_CIDR } from "./cluster";
+export { POD_CIDR, REPLICAS } from "./cluster";
 export { JOPLIN_NAMESPACE, HOME_AUTOMATION_NAMESPACE, NAVIDROME_NAMESPACE } from "./app-namespaces";
 export { entryPointsFor } from "./entry-points";
 export type { Visibility } from "./entry-points";

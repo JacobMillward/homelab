@@ -168,6 +168,7 @@ new Renovate(ctx, {
 
 export const ntfyPhonePassword = pulumi.secret(ntfy.phonePassword);
 export const storageClassName = longhorn.storageClassName;
+export const singleReplicaStorageClassName = longhorn.singleReplicaStorageClassName;
 export const netbirdDnsZoneId = netbird.dnsZoneId;
 export const netbirdManagementUrl = netbird.managementUrl;
 export const netbirdPat = netbird.pat;

@@ -187,6 +187,11 @@ export function clusterwidePolicies(a: ClusterwideArgs) {
       endpointSelector: { ...instances, ...everyone },
       egress: [{ toEntities: apiPeers, toPorts: tcp(6443) }],
     }),
+    // Setup and join jobs have no podRole label yet.
+    clusterwide("allow-kube-api-cnpg-jobs", {
+      endpointSelector: { matchExpressions: [{ key: "k8s:cnpg.io/jobRole", operator: "Exists" as const }, ...scope] },
+      egress: [{ toEntities: apiPeers, toPorts: tcp(6443) }],
+    }),
     clusterwide("allow-kube-api-webhook", {
       endpointSelector: withLabel(KUBE_API_LABEL, ["webhook"]),
       ingress: [{ fromEntities: apiPeers }],
