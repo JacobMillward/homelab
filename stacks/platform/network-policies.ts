@@ -26,7 +26,7 @@ const BACKENDS: PeerRule[] = [
   { namespace: "netbird", ports: [{ port: 80 }] },
   { namespace: "observability", ports: [{ port: 3000 }, { port: 8000 }] },
   { namespace: JOPLIN_NAMESPACE, ports: [{ port: 22300 }] },
-  { namespace: HOME_AUTOMATION_NAMESPACE, ports: [{ port: 8080 }] },
+  { namespace: HOME_AUTOMATION_NAMESPACE, ports: [{ port: 8080 }, { port: 8123 }] },
   { namespace: NAVIDROME_NAMESPACE, ports: [{ port: 4533 }] },
   { namespace: "homepage", ports: [{ port: 3000 }] },
 ];

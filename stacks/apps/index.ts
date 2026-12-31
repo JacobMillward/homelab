@@ -16,6 +16,10 @@ const storageClassName = platformStack
   .requireOutput("storageClassName")
   .apply((v) => v as string);
 
+const singleReplicaStorageClassName = platformStack
+  .requireOutput("singleReplicaStorageClassName")
+  .apply((v) => v as string);
+
 const synologyPvNames = platformStack
   .requireOutput("synologyPvNames")
   .apply((v) => v as Record<string, string>);
@@ -59,10 +63,14 @@ const dns = new DnsRegistrar({
 const ctx: AppCtx = {
   provider: k8sProvider,
   storageClassName,
+  singleReplicaStorageClassName,
   dns,
   synologyPvNames,
 };
 
-new HomeAutomation(ctx);
+const homeAutomation = new HomeAutomation(ctx);
 new Joplin(ctx);
 new Navidrome(ctx);
+
+// Entered by hand when adding MQTT in Home Assistant.
+export const haMqttPassword = pulumi.secret(homeAutomation.haMqttPassword);

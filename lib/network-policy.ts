@@ -28,6 +28,8 @@ export interface FqdnRule {
 
 export interface CidrRule {
   cidr: string;
+  /** Ranges inside `cidr` that stay blocked. */
+  except?: string[];
   ports: Port[];
   /** Inspect DNS sent to this resolver, so FQDN rules learn the answers. */
   dns?: boolean;
@@ -98,7 +100,7 @@ export function ciliumPolicy(a: PolicyArgs) {
       toPorts: toPorts(r),
     })),
     ...(a.egressCidrs ?? []).map((r) => ({
-      toCIDR: [r.cidr],
+      ...(r.except ? { toCIDRSet: [{ cidr: r.cidr, except: r.except }] } : { toCIDR: [r.cidr] }),
       toPorts: r.dns ? [{ ...toPorts(r)![0], rules: { dns: [{ matchPattern: "*" }] } }] : toPorts(r),
     })),
     ...(a.egressEntities ?? []).map((r) => ({ toEntities: r.entities, toPorts: toPorts(r) })),

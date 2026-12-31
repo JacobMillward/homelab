@@ -44,6 +44,16 @@
       "automerge": true
     },
     {
+      "description": "Home Assistant's monthly releases carry breaking changes, so only its patches merge themselves.",
+      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant"],
+      "separateMinorPatch": true
+    },
+    {
+      "matchPackageNames": ["ghcr.io/home-assistant/home-assistant"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
+    },
+    {
       "matchUpdateTypes": ["major"],
       "automerge": false
     },
