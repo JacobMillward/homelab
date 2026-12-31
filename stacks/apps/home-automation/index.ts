@@ -4,8 +4,11 @@ import { DOMAIN, HOME_AUTOMATION_NAMESPACE, ciliumPolicyArgs, fromTraefik } from
 import { AppCtx } from "../app";
 import { deployMosquitto } from "./mosquitto";
 import { deployZigbee2mqtt } from "./zigbee2mqtt";
+import { deployHomeAssistant } from "./home-assistant";
 
 export class HomeAutomation extends pulumi.ComponentResource {
+  readonly haMqttPassword: pulumi.Output<string>;
+
   constructor(ctx: AppCtx) {
     super(
       "apps:HomeAutomation",
@@ -34,7 +37,9 @@ export class HomeAutomation extends pulumi.ComponentResource {
       "home-automation-policy",
       ciliumPolicyArgs(ns.metadata.name, {
         name: "default",
-        ingressFrom: [fromTraefik(8080), {}],
+        // Home Assistant has a narrower policy of its own.
+        selector: { matchExpressions: [{ key: "app", operator: "NotIn", values: ["home-assistant"] }] },
+        ingressFrom: [fromTraefik(8080), {}, { namespace: "cnpg-system", ports: [{ port: 8000 }] }],
         egressTo: [{}],
         egressCidrs: [{ cidr: "192.168.100.5/32", ports: [{ port: 6638 }] }],
       }),
@@ -45,7 +50,7 @@ export class HomeAutomation extends pulumi.ComponentResource {
       namespace: ns,
       parent: this,
       storageClassName: ctx.storageClassName,
-      clients: ["zigbee2mqtt"],
+      clients: ["zigbee2mqtt", "home-assistant"],
     });
 
     deployZigbee2mqtt({
@@ -56,6 +61,17 @@ export class HomeAutomation extends pulumi.ComponentResource {
       storageClassName: ctx.storageClassName,
       dns: ctx.dns,
       host: `z2m.internal.${DOMAIN}`,
+    });
+
+    this.haMqttPassword = mqtt.credentials["home-assistant"].password;
+
+    deployHomeAssistant({
+      namespace: ns,
+      parent: this,
+      storageClassName: ctx.storageClassName,
+      dbStorageClassName: ctx.singleReplicaStorageClassName,
+      dns: ctx.dns,
+      host: `ha.internal.${DOMAIN}`,
     });
   }
 }

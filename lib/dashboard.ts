@@ -31,6 +31,7 @@ export const DASHBOARD_ENTRIES: Record<string, DashboardEntry> = {
       token: "{{HOMEPAGE_VAR_NAVIDROME_TOKEN}}",
       salt: "{{HOMEPAGE_VAR_NAVIDROME_SALT}}",
     } },
+  ha: { name: "Home Assistant", group: "Home", weight: 5, icon: icon("home-assistant"), description: "Automation", podSelector: "app=home-assistant" },
   z2m: { name: "Zigbee2MQTT", group: "Home", weight: 10, icon: icon("zigbee2mqtt"), description: "Devices", podSelector: "app.kubernetes.io/name=zigbee2mqtt" },
   joplin: { name: "Joplin", group: "Home", weight: 20, icon: icon("joplin"), description: "Notes sync", podSelector: "app=joplin-server" },
   forgejo: { name: "Forgejo", group: "Infrastructure", weight: 10, icon: icon("forgejo"), description: "Git and CI",

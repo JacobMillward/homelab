@@ -1,6 +1,6 @@
 import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
-import { helmChart } from "homelab-lib";
+import { helmChart, REPLICAS } from "homelab-lib";
 import { PlatformCtx } from "./context";
 
 const chart = helmChart("longhorn");
@@ -9,6 +9,7 @@ const snapshotChart = helmChart("snapshotController");
 export class Longhorn extends pulumi.ComponentResource {
   readonly storageClassName = "longhorn";
   readonly noBackupStorageClassName = "longhorn-no-backup";
+  readonly singleReplicaStorageClassName = "longhorn-single";
 
   constructor(ctx: PlatformCtx) {
     super("platform:Longhorn", "longhorn", {}, {
@@ -40,10 +41,12 @@ export class Longhorn extends pulumi.ComponentResource {
           repo: chart.registryUrl,
         },
         values: {
-          // One node: a replica count above 1 can never schedule, so volumes stay degraded.
-          persistence: { defaultClassReplicaCount: 1 },
+          // A count above the node count can never schedule, so volumes stay degraded.
+          persistence: { defaultClassReplicaCount: REPLICAS },
           defaultSettings: {
-            defaultReplicaCount: '{"v1":"1","v2":"1"}',
+            defaultReplicaCount: JSON.stringify({ v1: String(REPLICAS), v2: String(REPLICAS) }),
+            // Without this a pod on a dead node keeps its volume, and no replacement starts.
+            nodeDownPodDeletionPolicy: "delete-both-statefulset-and-deployment-pod",
             backupTarget: "nfs://192.168.0.40:/volume1/longhorn",
             nodeDrainPolicy: "always-allow",
           },
@@ -103,6 +106,27 @@ export class Longhorn extends pulumi.ComponentResource {
         },
       },
       { parent: this, dependsOn: [noBackupJob] },
+    );
+
+    // For data that replicates itself, such as a CNPG cluster. These fields are immutable.
+    new k8s.storage.v1.StorageClass(
+      "longhorn-single",
+      {
+        metadata: { name: this.singleReplicaStorageClassName },
+        provisioner: "driver.longhorn.io",
+        allowVolumeExpansion: true,
+        reclaimPolicy: "Delete",
+        volumeBindingMode: "WaitForFirstConsumer",
+        parameters: {
+          numberOfReplicas: "1",
+          dataLocality: "strict-local",
+          staleReplicaTimeout: "30",
+          fsType: "ext4",
+          dataEngine: "v1",
+          backupTargetName: "default",
+        },
+      },
+      { parent: this, dependsOn: [release] },
     );
 
     // Longhorn's own policy only admits its pods. Cilium enforces it, which blocks the metrics scrape.

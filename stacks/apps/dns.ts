@@ -95,6 +95,7 @@ export class DnsRegistrar {
       androidCompat?: boolean;
       apiBypass?: ApiBypassArgs;
       podSelector?: string;
+      auth?: false;
       visibility: Visibility;
     },
   ) {
@@ -111,16 +112,18 @@ export class DnsRegistrar {
       );
     }
 
-    const autheliaMiddleware = new k8s.apiextensions.CustomResource(
-      `${name}-authelia-middleware`,
-      {
-        apiVersion: "traefik.io/v1alpha1",
-        kind: "Middleware",
-        metadata: { name: "authelia", namespace: opts.namespace },
-        spec: { forwardAuth: this.forwardAuthSpec },
-      },
-      { parent: opts.parent },
-    );
+    const autheliaMiddleware = opts.auth === false
+      ? undefined
+      : new k8s.apiextensions.CustomResource(
+          `${name}-authelia-middleware`,
+          {
+            apiVersion: "traefik.io/v1alpha1",
+            kind: "Middleware",
+            metadata: { name: "authelia", namespace: opts.namespace },
+            spec: { forwardAuth: this.forwardAuthSpec },
+          },
+          { parent: opts.parent },
+        );
 
     const bypassDeps: pulumi.Resource[] = [];
     const bypassMiddlewares: string[] = [];
@@ -175,13 +178,13 @@ export class DnsRegistrar {
             host: opts.host,
             serviceName: opts.serviceName,
             servicePort: opts.servicePort,
-            authMiddleware: "authelia",
+            authMiddleware: autheliaMiddleware && "authelia",
             apiBypass: opts.apiBypass && { pathPrefix: opts.apiBypass.pathPrefix, middlewares: bypassMiddlewares },
           }),
           tls: opts.androidCompat ? { options: { name: COMPAT_TLS_OPTION } } : {},
         },
       },
-      { parent: opts.parent, dependsOn: [autheliaMiddleware, ...bypassDeps] },
+      { parent: opts.parent, dependsOn: [...(autheliaMiddleware ? [autheliaMiddleware] : []), ...bypassDeps] },
     );
   }
 
@@ -194,6 +197,8 @@ export class DnsRegistrar {
       servicePort: number;
       parent: pulumi.Resource;
       podSelector?: string;
+      auth?: false;
+      androidCompat?: boolean;
     },
   ) {
     this.createIngressRoute(name, { ...opts, visibility: "internal" });
