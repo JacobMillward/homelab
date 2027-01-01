@@ -172,6 +172,7 @@ export function deployMosquitto<const T extends readonly string[]>(
     "mosquitto",
     {
       metadata: {
+        name: "mosquitto",
         namespace: ns.metadata.name,
       },
       spec: {
