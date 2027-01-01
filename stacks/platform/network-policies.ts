@@ -250,6 +250,10 @@ export class NetworkPolicies extends pulumi.ComponentResource {
       egressTo: [{}, { namespace: "onepassword-connect", ports: [{ port: 8080 }] }],
     });
 
+    policy("nut", "default", {
+      ingressFrom: [{ namespace: HOME_AUTOMATION_NAMESPACE, pods: { app: "home-assistant" }, ports: [{ port: 3493 }] }],
+    });
+
     policy("onepassword-connect", "default", {
       ingressFrom: [{ namespace: "external-secrets", ports: [{ port: 8080 }] }, {}],
       egressTo: [{}],

@@ -21,6 +21,7 @@ import { Registry } from "./registry";
 import { Observability } from "./observability";
 import { Ntfy, ALERTS_TOPIC } from "./ntfy";
 import { HyperdxConfig } from "./observability/hyperdx";
+import { Nut } from "./nut";
 import { DOMAIN } from "homelab-lib";
 
 const config = new pulumi.Config();
@@ -190,4 +191,6 @@ export const registryPassword = registry.password;
 export const forgejoServiceName = forgejo.serviceName;
 export const forgejoNamespace = forgejo.namespace.metadata.name;
 
-new NetworkPolicies(ctx, { nasIp: NAS_IP, dependsOn: [homepageNamespace] });
+const nut = new Nut(ctx);
+
+new NetworkPolicies(ctx, { nasIp: NAS_IP, dependsOn: [homepageNamespace, nut.namespace] });

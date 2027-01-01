@@ -85,6 +85,7 @@
     "zot": { "image": "ghcr.io/project-zot/zot-linux-amd64", "tag": "v2.1.21", "digest": "sha256:8258443838e95989c13c891f78a02bc1c391b5a00591ffef24cb8c17cde28038", "tier": "core-infra" },
     "homepage": { "image": "ghcr.io/gethomepage/homepage", "tag": "v2.11.0", "digest": "sha256:4a82cc6e2cd63d709039a9ea8827274751a1bb04575ef354b8f7295c1d5403b3" },
     "homeAssistant": { "image": "ghcr.io/home-assistant/home-assistant", "tag": "2026.12.4", "digest": "sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea" },
+    "nutUpsd": { "image": "docker.io/instantlinux/nut-upsd", "tag": "2.8.5-r1", "digest": "sha256:dc21df2022a8b8ea0dfc2b4e73c0484ce611b6e4cb5eb681396733cf35ddd791" },
     "haPostgres": { "image": "ghcr.io/cloudnative-pg/postgresql", "tag": "19.0-standard-trixie", "digest": "sha256:d4d779d419b39affea1877ef054e387c2738eef11e22d87ef8f0658b9fa48cf0" }
   },
   "go": {
