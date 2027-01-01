@@ -114,7 +114,7 @@ const talosUpgradeScript = `
     INSTALLED=$(talosctl get extensions -o json --talosconfig "$TMPFILE" --nodes "$NODE_IP" 2>/dev/null | jq -r 'select(.spec.metadata.name=="schematic") | .spec.metadata.version')
     if [ "$CURRENT" = "$TALOS_VERSION" ] && [ "$INSTALLED" = "$SCHEMATIC_ID" ]; then echo "talos: $CURRENT (up to date)"; exit 0; fi
     echo "talos: $CURRENT -> $TALOS_VERSION"
-    talosctl upgrade --talosconfig "$TMPFILE" --nodes "$NODE_IP" --image "$UPGRADE_IMAGE" --preserve
+    talosctl upgrade --talosconfig "$TMPFILE" --nodes "$NODE_IP" --image "$UPGRADE_IMAGE" --drain="$DRAIN" --preserve
 `;
 
 for (const node of nodes) {
@@ -167,6 +167,8 @@ for (const node of nodes) {
             TALOS_VERSION: talosVersion,
             UPGRADE_IMAGE: installerUrl.urls.installer,
             SCHEMATIC_ID: schematic.id,
+            // With one node, evicted pods have nowhere to go and Longhorn's disruption budgets stall the drain.
+            DRAIN: String(nodes.length > 1),
         },
         triggers: [talosVersion, schematic.id],
     }, { dependsOn: [bootstrap] });
