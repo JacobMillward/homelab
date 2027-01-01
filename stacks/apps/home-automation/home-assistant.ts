@@ -45,7 +45,11 @@ export function deployHomeAssistant(args: HomeAssistantArgs) {
         { pods: { app: "mosquitto" }, ports: [{ port: 1883 }] },
         { pods: { "cnpg.io/cluster": "ha-pg" }, ports: [{ port: 5432 }] },
       ],
-      egressCidrs: [{ cidr: "0.0.0.0/0", except: PRIVATE_RANGES, ports: [{ port: 443 }] }],
+      egressCidrs: [
+        { cidr: "0.0.0.0/0", except: PRIVATE_RANGES, ports: [{ port: 443 }] },
+        // The NAS's UPS server.
+        { cidr: "192.168.0.40/32", ports: [{ port: 3493 }] },
+      ],
     }),
     childOpts,
   );
