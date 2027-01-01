@@ -159,7 +159,7 @@ export function deployHomeAssistant(args: HomeAssistantArgs) {
 
   const svc = new k8s.core.v1.Service(
     "home-assistant",
-    { metadata, spec: { selector: labels, ports: [{ name: "http", port: PORT, targetPort: PORT }] } },
+    { metadata: { ...metadata, name: "home-assistant" }, spec: { selector: labels, ports: [{ name: "http", port: PORT, targetPort: PORT }] } },
     childOpts,
   );
 

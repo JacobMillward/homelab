@@ -156,6 +156,7 @@ export class Joplin extends pulumi.ComponentResource {
       "joplin",
       {
         metadata: {
+          name: "joplin",
           namespace: ns.metadata.name,
         },
         spec: {
