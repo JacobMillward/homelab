@@ -4,6 +4,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as talos from "@pulumiverse/talos";
 import * as command from "@pulumi/command";
 import { Node, DOMAIN, TRAEFIK_MESH_IP } from "homelab-lib";
+import { buildNutClientPatch } from "./nut-client";
 
 const config = new pulumi.Config();
 const clusterName = config.require("clusterName");
@@ -110,7 +111,8 @@ const talosUpgradeScript = `
     trap 'rm -f "$TMPFILE"' EXIT
     printf '%s' "$TALOS_CONFIG" > "$TMPFILE"
     CURRENT=$(talosctl version --talosconfig "$TMPFILE" --nodes "$NODE_IP" 2>/dev/null | awk '/Server:/{found=1} found && /Tag:/{print $2; exit}')
-    if [ "$CURRENT" = "$TALOS_VERSION" ]; then echo "talos: $CURRENT (up to date)"; exit 0; fi
+    INSTALLED=$(talosctl get extensions -o json --talosconfig "$TMPFILE" --nodes "$NODE_IP" 2>/dev/null | jq -r 'select(.spec.metadata.name=="schematic") | .spec.metadata.version')
+    if [ "$CURRENT" = "$TALOS_VERSION" ] && [ "$INSTALLED" = "$SCHEMATIC_ID" ]; then echo "talos: $CURRENT (up to date)"; exit 0; fi
     echo "talos: $CURRENT -> $TALOS_VERSION"
     talosctl upgrade --talosconfig "$TMPFILE" --nodes "$NODE_IP" --image "$UPGRADE_IMAGE" --preserve
 `;
@@ -134,6 +136,9 @@ for (const node of nodes) {
   install:
     disk: ${node.installDisk}
     image: ${installerUrl.urls.installer}`,
+            // The address is the fixed ClusterIP of the platform stack's NUT service.
+            config.requireSecret("nutMonitorPassword").apply((password) =>
+                buildNutClientPatch({ server: "10.96.34.93", password })),
         ],
     });
     configApplies.push(ca);
@@ -161,6 +166,7 @@ for (const node of nodes) {
             NODE_IP: node.ip,
             TALOS_VERSION: talosVersion,
             UPGRADE_IMAGE: installerUrl.urls.installer,
+            SCHEMATIC_ID: schematic.id,
         },
         triggers: [talosVersion, schematic.id],
     }, { dependsOn: [bootstrap] });

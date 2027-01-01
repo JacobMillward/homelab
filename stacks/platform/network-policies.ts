@@ -252,6 +252,8 @@ export class NetworkPolicies extends pulumi.ComponentResource {
 
     policy("nut", "default", {
       ingressFrom: [{ namespace: HOME_AUTOMATION_NAMESPACE, pods: { app: "home-assistant" }, ports: [{ port: 3493 }] }],
+      // The node's own NUT client, which shuts it down on low battery.
+      ingressEntities: [{ entities: ["host"], ports: [{ port: 3493 }] }],
     });
 
     policy("onepassword-connect", "default", {

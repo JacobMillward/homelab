@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 import * as random from "@pulumi/random";
@@ -8,6 +9,8 @@ import { buildNutConfig } from "./nut-config";
 const PORT = 3493;
 // Fixed because the node's own UPS client cannot resolve cluster names.
 export const NUT_CLUSTER_IP = "10.96.34.93";
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Serves the UPS plugged into the node over USB. */
 export class Nut extends pulumi.ComponentResource {
@@ -37,7 +40,12 @@ export class Nut extends pulumi.ComponentResource {
     const primaryPassword = new random.RandomPassword("nut-primary-password", { length: 32, special: false }, opts).result;
     const config = new k8s.core.v1.Secret(
       "nut-config",
-      { metadata, stringData: primaryPassword.apply((p) => buildNutConfig({ primaryPassword: p })) },
+      {
+        metadata,
+        stringData: pulumi
+          .all([primaryPassword, new pulumi.Config().requireSecret("nutMonitorPassword")])
+          .apply(([p, m]) => buildNutConfig({ primaryPassword: p, monitorPassword: m })),
+      },
       opts,
     );
 
@@ -51,7 +59,11 @@ export class Nut extends pulumi.ComponentResource {
           strategy: { type: "Recreate" },
           selector: { matchLabels: labels },
           template: {
-            metadata: { labels, annotations: serviceNameAnnotation("nut") },
+            metadata: {
+              labels,
+              // The server reads its config only at start.
+              annotations: { ...serviceNameAnnotation("nut"), "config-hash": config.stringData.apply((d) => sha256(JSON.stringify(d))) },
+            },
             spec: {
               automountServiceAccountToken: false,
               containers: [

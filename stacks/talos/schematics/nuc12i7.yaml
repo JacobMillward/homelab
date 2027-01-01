@@ -6,3 +6,4 @@ customization:
       - siderolabs/iscsi-tools
       - siderolabs/thunderbolt
       - siderolabs/nfsd
+      - siderolabs/nut-client
