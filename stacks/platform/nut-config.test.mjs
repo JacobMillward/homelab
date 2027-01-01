@@ -6,7 +6,7 @@ const c = buildNutConfig({ primaryPassword: "s3cret", monitorPassword: "m0n" });
 
 test("drives the CyberPower UPS and judges low battery by runtime", () => {
   for (const line of [/^\[cyberpower\]$/m, /driver = usbhid-ups/, /vendorid = 0764/, /productid = 0601/,
-    /^\s*ignorelb$/m, /override\.battery\.runtime\.low = 300$/m, /offdelay = 180$/m, /ondelay = 240$/m]) {
+    /^\s*ignorelb$/m, /override\.battery\.runtime\.low = 600$/m, /offdelay = 180$/m, /ondelay = 240$/m]) {
     assert.match(c["ups.conf"], line);
   }
 });
