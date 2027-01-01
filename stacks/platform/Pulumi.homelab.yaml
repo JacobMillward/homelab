@@ -32,4 +32,6 @@ config:
   homelab-platform:homepageNavidromePassword:
     secure: v1:XHwwyNkL2FkZRba7:2qDmQ0AgiFJIM/6NyQEmxY+fFyVtcbKPa2hoOW8Yx8I7Pm7D3+tZnQM5LR9lteKbVdU+yKWQa7UY1Gw=
   homelab-platform:homepageUnifiUrl: https://192.168.0.1
+  homelab-platform:nutMonitorPassword:
+    secure: v1:gbhgcQwGl4GO6T4M:pFS/QGvu6XfJSre6Kvgnh7nF91Grxjbc8o7LjJRR6Kk2TWnItXMctpxoVQJYqTvB
 encryptionsalt: v1:zuwLocg5nwY=:v1:GUxM8jvZ90oTEg2C:61g7+zcmz5qv+OrO7QFqCIBW8y5AXg==

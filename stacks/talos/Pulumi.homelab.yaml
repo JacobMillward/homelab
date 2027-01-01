@@ -9,4 +9,6 @@ config:
       installDisk: /dev/nvme0n1
       machineType: controlplane
       schematic: nuc12i7
+  homelab-talos:nutMonitorPassword:
+    secure: v1:1ZyDGcLfeiY/TFnx:jQ2zH4YI3qNGVK6jRu+u7iflRpVwfnqvWnaX3gB6e4bn536KmF78h4OR2IIIZMRg
 encryptionsalt: v1:Coxxi0mIYoA=:v1:Wj8EZ5vzVhGn3uVG:1TgiKs5M3QiGauVd5tdqB2dm+pkYrQ==

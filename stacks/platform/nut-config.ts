@@ -1,4 +1,4 @@
-export function buildNutConfig({ primaryPassword }: { primaryPassword: string }) {
+export function buildNutConfig({ primaryPassword, monitorPassword }: { primaryPassword: string; monitorPassword: string }) {
   return {
     "ups.conf": `[cyberpower]
   driver = usbhid-ups
@@ -14,6 +14,10 @@ export function buildNutConfig({ primaryPassword }: { primaryPassword: string })
   password = "${primaryPassword}"
   upsmon primary
   instcmds = shutdown.return
+
+[secondary]
+  password = "${monitorPassword}"
+  upsmon secondary
 `,
     "upsmon.conf": `MONITOR cyberpower@localhost 1 primary "${primaryPassword}" primary
 RUN_AS_USER nut
