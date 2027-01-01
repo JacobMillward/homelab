@@ -44,6 +44,7 @@ export function deployHomeAssistant(args: HomeAssistantArgs) {
       egressTo: [
         { pods: { app: "mosquitto" }, ports: [{ port: 1883 }] },
         { pods: { "cnpg.io/cluster": "ha-pg" }, ports: [{ port: 5432 }] },
+        { namespace: "nut", pods: { app: "nut" }, ports: [{ port: 3493 }] },
       ],
       egressCidrs: [
         { cidr: "0.0.0.0/0", except: PRIVATE_RANGES, ports: [{ port: 443 }] },
